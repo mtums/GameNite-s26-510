@@ -440,6 +440,8 @@ EA = 1 / (1 + 10^((RB - RA) / 400))
 EB = 1 - EA
 ```
 
+This means that if a player is 400 elo points higher then their opponent, there is around a 91% chance of them winning
+
 ### Rating Update
 
 After the match:
