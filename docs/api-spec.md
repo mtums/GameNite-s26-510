@@ -423,16 +423,49 @@ Remove a friend. _Relates to US3: 3.11_
 
 ## Elo Rating Formula
 
-Ratings are updated after every ranked match using the standard Elo formula:
+Ratings are updated after every ranked match using a standard Elo-style
+update.
+
+### Expected Score
+
+For Player A vs Player B:
+
+- `RA` = Player A's current Elo rating
+- `RB` = Player B's current Elo rating
+
+Expected probability that Player A wins:
 
 ```
-Expected Score:
-New Rating:
+EA = 1 / (1 + 10^((RB - RA) / 400))
+EB = 1 - EA
 ```
 
-Where:
+### Rating Update
 
-League division thresholds (proposed):
+After the match:
+
+- `SA` = actual score for A (win = 1, loss = 0)
+- `SB` = actual score for B (win = 1, loss = 0)
+- `K` = rating adjustment constant (default: 32)
+
+New ratings:
+
+```
+RA' = RA + K * (SA - EA)
+RB' = RB + K * (SB - EB)
+```
+
+### Implementation Notes
+
+- Ratings update **only for ranked matches**.
+- The server computes `eloChanges` and `updatedRatings` in
+  `POST /ranked/match/:matchId/result`.
+- `K` is configurable so we can tune competitiveness after observing real
+  match data.
+- Ratings are clamped at a minimum of `0` to prevent negative values.
+- League divisions are recalculated automatically after rating updates.
+
+### League division thresholds (proposed):
 
 | Division | Elo Range   |
 | -------- | ----------- |
