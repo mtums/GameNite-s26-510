@@ -1,19 +1,26 @@
 # API Specification – GameNite Competitive Mode
+
 **Version:** Sprint 0
 
 ---
 
 ## Overview
 
-This document defines the REST API endpoints for GameNite's competitive mode features, covering ranked matchmaking, league progression, Elo-based rating updates, and the friends system. All endpoints are prefixed with `/api/v1`. Requests and responses use `application/json`. Authentication is assumed via the existing GameNite session/auth mechanism.
+This document defines the REST API endpoints for GameNite's competitive mode
+features, covering ranked matchmaking, league progression, Elo-based rating
+updates, and the friends system. All endpoints are prefixed with `/api/v1`.
+Requests and responses use `application/json`. Authentication is assumed via
+the existing GameNite session/auth mechanism.
 
-User stories referenced: **US1** (Ranked Mode), **US2** (Connect 4 / Games), **US3** (Friends System).
+User stories referenced: **US1** (Ranked Mode), **US2** (Connect 4 / Games),
+**US3** (Friends System).
 
 ---
 
 ## Data Models (Summary)
 
 ### Player Rating
+
 ```json
 {
   "playerId": "string",
@@ -29,6 +36,7 @@ User stories referenced: **US1** (Ranked Mode), **US2** (Connect 4 / Games), **U
 ```
 
 ### Ranked Match
+
 ```json
 {
   "matchId": "string",
@@ -44,6 +52,7 @@ User stories referenced: **US1** (Ranked Mode), **US2** (Connect 4 / Games), **U
 ```
 
 ### League
+
 ```json
 {
   "leagueId": "string",
@@ -56,6 +65,7 @@ User stories referenced: **US1** (Ranked Mode), **US2** (Connect 4 / Games), **U
 ```
 
 ### Friend Connection
+
 ```json
 {
   "requesterId": "string",
@@ -73,12 +83,15 @@ User stories referenced: **US1** (Ranked Mode), **US2** (Connect 4 / Games), **U
 ---
 
 ### 1. Ranked Matchmaking
-*Relates to US1: 1.1, 1.4, 1.5, 1.7, 1.9*
+
+_Relates to US1: 1.1, 1.4, 1.5, 1.7, 1.9_
 
 #### `POST /ranked/match`
+
 Create or join a ranked match queue for a given game mode.
 
 **Request Body:**
+
 ```json
 {
   "playerId": "string",
@@ -87,6 +100,7 @@ Create or join a ranked match queue for a given game mode.
 ```
 
 **Response `201`:**
+
 ```json
 {
   "matchId": "string",
@@ -101,9 +115,11 @@ Create or join a ranked match queue for a given game mode.
 ---
 
 #### `GET /ranked/match/:matchId`
+
 Get the current state of a ranked match.
 
 **Response `200`:**
+
 ```json
 {
   "matchId": "string",
@@ -121,9 +137,11 @@ Get the current state of a ranked match.
 ---
 
 #### `POST /ranked/match/:matchId/result`
+
 Submit the result of a completed ranked match. Triggers Elo rating updates
 
 **Request Body:**
+
 ```json
 {
   "winnerId": "string"
@@ -131,6 +149,7 @@ Submit the result of a completed ranked match. Triggers Elo rating updates
 ```
 
 **Response `200`:**
+
 ```json
 {
   "matchId": "string",
@@ -146,18 +165,21 @@ Submit the result of a completed ranked match. Triggers Elo rating updates
 }
 ```
 
-**Response `404`:** Match not found.
-**Response `409`:** Match already completed.
+**Response `404`:** Match not found. **Response `409`:** Match already
+completed.
 
 ---
 
 ### 2. Player Rating & Stats
-*Relates to US1: 1.2, 1.3, 1.6, 1.7, 1.9, 1.13, 1.16*
+
+_Relates to US1: 1.2, 1.3, 1.6, 1.7, 1.9, 1.13, 1.16_
 
 #### `GET /players/:playerId/rating`
+
 Get a player's Elo rating and ranked stats for all game modes
 
 **Response `200`:**
+
 ```json
 {
   "playerId": "string",
@@ -177,12 +199,14 @@ Get a player's Elo rating and ranked stats for all game modes
 ---
 
 #### `GET /players/:playerId/history`
-Get a player's ranked match history.
-*Relates to US1: 1.16*
 
-**Query Params:** `gameMode` (optional), `limit` (default 20), `offset` (default 0)
+Get a player's ranked match history. _Relates to US1: 1.16_
+
+**Query Params:** `gameMode` (optional), `limit` (default 20), `offset`
+(default 0)
 
 **Response `200`:**
+
 ```json
 {
   "playerId": "string",
@@ -202,12 +226,15 @@ Get a player's ranked match history.
 ---
 
 #### `GET /rankings`
-Get a global leaderboard of all players ordered by Elo rating.
-*Relates to US1: 1.13*
 
-**Query Params:** `gameMode` (required), `limit` (default 50), `offset` (default 0)
+Get a global leaderboard of all players ordered by Elo rating. _Relates to
+US1: 1.13_
+
+**Query Params:** `gameMode` (required), `limit` (default 50), `offset`
+(default 0)
 
 **Response `200`:**
+
 ```json
 {
   "gameMode": "string",
@@ -226,14 +253,17 @@ Get a global leaderboard of all players ordered by Elo rating.
 ---
 
 ### 3. League Standings
-*Relates to US1: 1.10, 1.11, 1.12, 1.14*
+
+_Relates to US1: 1.10, 1.11, 1.12, 1.14_
 
 #### `GET /leagues`
+
 Get all active league divisions for a given season and game mode.
 
 **Query Params:** `seasonId` (required), `gameMode` (required)
 
 **Response `200`:**
+
 ```json
 {
   "seasonId": "string",
@@ -253,10 +283,11 @@ Get all active league divisions for a given season and game mode.
 ---
 
 #### `GET /leagues/:leagueId/standings`
-Get the standings table for a specific league division.
-*Relates to US1: 1.12*
+
+Get the standings table for a specific league division. _Relates to US1: 1.12_
 
 **Response `200`:**
+
 ```json
 {
   "leagueId": "string",
@@ -278,10 +309,12 @@ Get the standings table for a specific league division.
 ---
 
 #### `GET /players/:playerId/league`
-Get the league division a player is currently assigned to.
-*Relates to US1: 1.10*
+
+Get the league division a player is currently assigned to. _Relates to US1:
+1.10_
 
 **Response `200`:**
+
 ```json
 {
   "playerId": "string",
@@ -296,13 +329,15 @@ Get the league division a player is currently assigned to.
 ---
 
 ### 4. Friends System
-*Relates to US3: 3.1–3.8*
+
+_Relates to US3: 3.1–3.8_
 
 #### `POST /friends/request`
-Send a friend request to another player.
-*Relates to US3: 3.1, 3.2*
+
+Send a friend request to another player. _Relates to US3: 3.1, 3.2_
 
 **Request Body:**
+
 ```json
 {
   "requesterId": "string",
@@ -311,6 +346,7 @@ Send a friend request to another player.
 ```
 
 **Response `201`:**
+
 ```json
 {
   "requestId": "string",
@@ -319,15 +355,18 @@ Send a friend request to another player.
 }
 ```
 
-**Response `409`:** Friend request already exists or players are already friends.
+**Response `409`:** Friend request already exists or players are already
+friends.
 
 ---
 
 #### `PATCH /friends/request/:requestId`
-Accept or decline a friend request -- partial modificatiosn
-*Relates to US3: 3.3, 3.4*
+
+Accept or decline a friend request -- partial modificatiosn _Relates to US3:
+3.3, 3.4_
 
 **Request Body:**
+
 ```json
 {
   "status": "accepted | declined"
@@ -335,6 +374,7 @@ Accept or decline a friend request -- partial modificatiosn
 ```
 
 **Response `200`:**
+
 ```json
 {
   "requestId": "string",
@@ -346,10 +386,11 @@ Accept or decline a friend request -- partial modificatiosn
 ---
 
 #### `GET /players/:playerId/friends`
-Get a player's full friends list.
-*Relates to US3: 3.6*
+
+Get a player's full friends list. _Relates to US3: 3.6_
 
 **Response `200`:**
+
 ```json
 {
   "playerId": "string",
@@ -367,10 +408,11 @@ Get a player's full friends list.
 ---
 
 #### `DELETE /friends/:friendshipId`
-Remove a friend.
-*Relates to US3: 3.11*
+
+Remove a friend. _Relates to US3: 3.11_
 
 **Response `200`:**
+
 ```json
 {
   "message": "Friend removed successfully."
@@ -384,26 +426,28 @@ Remove a friend.
 Ratings are updated after every ranked match using the standard Elo formula:
 
 ```
-Expected Score: 
-New Rating:    
+Expected Score:
+New Rating:
 ```
 
 Where:
 
-
 League division thresholds (proposed):
 
-| Division | Elo Range |
-|----------|-----------|
-| Bronze | 0 – 999 |
-| Silver | 1000 – 1199 |
-| Gold | 1200 – 1399 |
+| Division | Elo Range   |
+| -------- | ----------- |
+| Bronze   | 0 – 999     |
+| Silver   | 1000 – 1199 |
+| Gold     | 1200 – 1399 |
 | Platinum | 1400 – 1599 |
-| Diamond | 1600+ |
+| Diamond  | 1600+       |
 
 ---
 
 ## Notes & Open Questions
 
-- WebSocket events for real-time rating/match updates are out of scope for this spec and will be defined separately in Sprint 1 once the go/no-go decision is made.
-- Notification delivery (email/push) for friend requests and match readiness will be scoped in Sprint 2.
+- WebSocket events for real-time rating/match updates are out of scope for
+  this spec and will be defined separately in Sprint 1 once the go/no-go
+  decision is made.
+- Notification delivery (email/push) for friend requests and match readiness
+  will be scoped in Sprint 2.
