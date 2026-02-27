@@ -436,11 +436,11 @@ For Player A vs Player B:
 Expected probability that Player A wins:
 
 ```
-EA = 1 / (1 + 10^((RB - RA) / 400))
+EA = 1 / (1 + 10^((RB - RA) / 1000))
 EB = 1 - EA
 ```
 
-This means that if a player is 400 elo points higher then their opponent, there is around a 91% chance of them winning
+This means that if a player is 1000 elo points higher then their opponent, there is around a 91% chance of them winning
 
 ### Rating Update
 
@@ -472,10 +472,10 @@ RB' = RB + K * (SB - EB)
 | Division | Elo Range   |
 | -------- | ----------- |
 | Bronze   | 0 – 999     |
-| Silver   | 1000 – 1199 |
-| Gold     | 1200 – 1399 |
-| Platinum | 1400 – 1599 |
-| Diamond  | 1600+       |
+| Silver   | 1000 – 1499 |
+| Gold     | 1500 – 1999 |
+| Platinum | 2000 – 2499 |
+| Diamond  | 2500+       |
 
 ---
 
