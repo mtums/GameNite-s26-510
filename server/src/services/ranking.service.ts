@@ -1,8 +1,13 @@
 import { type SafeUserInfo } from "@gamenite/shared";
 import { RankingRepo, RankedMatchRepo, LeagueRepo, SeasonRepo } from "../repository.ts";
 import { populateSafeUserInfo } from "./user.service.ts";
-import type { RankedGameKey, RankingRecord, RankedMatchRecord, Division } from "../models.ts";
-import type { RecordId } from "../models.ts";
+import type {
+  RankedGameKey,
+  RankingRecord,
+  RankedMatchRecord,
+  Division,
+  RecordId,
+} from "../models.ts";
 
 // constants for ranking calculations
 const DEFAULT_ELO = 1000;

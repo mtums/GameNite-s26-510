@@ -6,8 +6,6 @@ import {
   joinRankedMatch,
   recordMatchResult,
   getRankedMatchById,
-  getOrCreateRanking,
-  getRankingById,
   getLeaderboard,
   getMatchHistory,
   findRanking,
