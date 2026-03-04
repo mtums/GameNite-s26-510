@@ -9,6 +9,8 @@ import * as game from "./controllers/game.controller.ts";
 import * as user from "./controllers/user.controller.ts";
 import * as thread from "./controllers/thread.controller.ts";
 import { type GameServer } from "./types.ts";
+import * as ranking from "./controllers/ranking.controller.ts";
+
 
 export const app = express();
 export const httpServer = http.createServer(app);
@@ -44,6 +46,18 @@ app.use(
         .post("/signup", user.postSignup)
         .post("/:username", user.postByUsername)
         .get("/:username", user.getByUsername),
+    )
+    .use(
+      "/ranking",
+      express
+        .Router()
+        .post("/match/create", ranking.postCreateMatch)
+        .post("/match/:matchId/join", ranking.postJoinMatch)
+      .post("/match/:matchId/result", ranking.postMatchResult)
+      .get("/match/:matchId", ranking.getMatch)
+      .get("/leaderboard/:gameKey", ranking.getLeaderboardByGame)
+      .get("/player/:username/:gameKey", ranking.getPlayerRanking)
+      .get("/player/:username/:gameKey/history", ranking.getPlayerHistory)  
     ),
 );
 
