@@ -12,21 +12,20 @@ const DEFAULT_ELO = 1000;
  * Higher K = more volatile. We use 32 for players below 1200, 24 above.
  */
 function kFactor(elo: number): number {
-    if (elo < 1200) return 32;
-    else return 24;
+  if (elo < 1200) return 32;
+  else return 24;
 }
 
 /**
  * Division thresholds — a player's division is determined by their Elo rating.
  */
 const DIVISION_THRESHOLDS: { division: Division; min: number; max: number }[] = [
-  { division: "Bronze",   min: 0,    max: 999  },
-  { division: "Silver",   min: 1000, max: 1199 },
-  { division: "Gold",     min: 1200, max: 1399 },
+  { division: "Bronze", min: 0, max: 999 },
+  { division: "Silver", min: 1000, max: 1199 },
+  { division: "Gold", min: 1200, max: 1399 },
   { division: "Platinum", min: 1400, max: 1599 },
-  { division: "Diamond",  min: 1600, max: Infinity },
+  { division: "Diamond", min: 1600, max: Infinity },
 ];
-
 
 export interface RankingInfo {
   rankingId: RecordId;
@@ -130,7 +129,6 @@ async function populateMatchInfo(
   };
 }
 
-
 /**
  * Returns the currently active season, or throws if none exists.
  */
@@ -161,7 +159,6 @@ export async function createSeason(name: string, startDate: Date): Promise<Recor
     active: true,
   });
 }
-
 
 /**
  * Finds the ranking record for a specific user and game in the active season.
@@ -249,7 +246,11 @@ export async function getOrCreateLeague(
   const keys = await LeagueRepo.getAllKeys();
   for (const key of keys) {
     const league = await LeagueRepo.get(key);
-    if (league.gameKey === gameKey && league.seasonId === seasonId && league.division === division) {
+    if (
+      league.gameKey === gameKey &&
+      league.seasonId === seasonId &&
+      league.division === division
+    ) {
       return key;
     }
   }
@@ -392,7 +393,11 @@ export async function recordMatchResult(
   // Update winner ranking
   const winnerRecord = await RankingRepo.get(winnerRanking.rankingId);
   const winnerNewLeagueId = await updatePlayerLeague(
-    winnerId, match.gameKey, winnerRecord.seasonId, winnerRecord.leagueId, winnerNewElo,
+    winnerId,
+    match.gameKey,
+    winnerRecord.seasonId,
+    winnerRecord.leagueId,
+    winnerNewElo,
   );
   await RankingRepo.set(winnerRanking.rankingId, {
     ...winnerRecord,
@@ -405,7 +410,11 @@ export async function recordMatchResult(
   // Update loser ranking
   const loserRecord = await RankingRepo.get(loserRanking.rankingId);
   const loserNewLeagueId = await updatePlayerLeague(
-    loserId, match.gameKey, loserRecord.seasonId, loserRecord.leagueId, loserNewElo,
+    loserId,
+    match.gameKey,
+    loserRecord.seasonId,
+    loserRecord.leagueId,
+    loserNewElo,
   );
   await RankingRepo.set(loserRanking.rankingId, {
     ...loserRecord,
