@@ -167,10 +167,10 @@ export interface RankingRecord {
  */
 export interface RankedMatchRecord {
   gameKey: RankedGameKey;
-  players:  RecordId[]; // References User records
+  players: RecordId[]; // References User records
   winnerId: RecordId | null;
   eloChanges: Record<RecordId, number>; // userId to elo
-  ranked: true,
+  ranked: true;
   status: "waiting" | "in_progress" | "completed";
   createdAt: DateISO;
   completedAt: DateISO | null;
@@ -189,8 +189,8 @@ export interface LeagueRecord {
   division: Division;
   gameKey: RankedGameKey;
   seasonId: RecordId;
-  eloMin: number,
-  eloMax: number,
+  eloMin: number;
+  eloMax: number;
   playerIds: RecordId[]; // References User records
 }
 
@@ -207,4 +207,3 @@ export interface SeasonRecord {
   endDate: DateISO | null;
   active: boolean;
 }
-
