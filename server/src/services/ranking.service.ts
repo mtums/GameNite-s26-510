@@ -9,20 +9,18 @@ import type {
   RecordId,
 } from "../models.ts";
 
-// constants for ranking calculations
 const DEFAULT_ELO = 1000;
 
 /**
  * Elo K-factor: controls how much a single match can shift a player's rating.
- * Higher K = more volatile. We use 32 for players below 1200, 24 above.
+ * We use 32 for players below 1200, 24 above
  */
 function kFactor(elo: number): number {
-  if (elo < 1200) return 32;
-  else return 24;
+  return elo < 1200 ? 32 : 24;
 }
 
 /**
- * Division thresholds — a player's division is determined by their Elo rating.
+ * Division thresholds - a player's division is determined by their Elo rating
  */
 const DIVISION_THRESHOLDS: { division: Division; min: number; max: number }[] = [
   { division: "Bronze", min: 0, max: 999 },
@@ -34,6 +32,7 @@ const DIVISION_THRESHOLDS: { division: Division; min: number; max: number }[] = 
 
 export interface RankingInfo {
   rankingId: RecordId;
+  userId: RecordId;
   user: SafeUserInfo;
   gameKey: RankedGameKey;
   eloRating: number;
@@ -63,10 +62,8 @@ export interface EloUpdateResult {
   winnerNewElo: number;
   loserNewElo: number;
 }
-
-// helpers
 /**
- * Determines a player's division based on their current Elo rating.
+ * Determines a player's division based on their current Elo rating
  */
 export function getDivision(elo: number): Division {
   for (const { division, min, max } of DIVISION_THRESHOLDS) {
@@ -104,6 +101,7 @@ async function populateRankingInfo(
 ): Promise<RankingInfo> {
   return {
     rankingId,
+    userId: record.userId,
     user: await populateSafeUserInfo(record.userId),
     gameKey: record.gameKey,
     eloRating: record.eloRating,
@@ -238,8 +236,6 @@ export async function getLeaderboard(gameKey: RankedGameKey): Promise<RankingInf
   return results.sort((a, b) => b.eloRating - a.eloRating);
 }
 
-// league helpers
-
 /**
  * Gets or creates a league for a given game, season, and division.
  */
@@ -302,8 +298,6 @@ async function updatePlayerLeague(
   }
   return newLeagueId;
 }
-
-// Match recording
 
 /**
  * Creates a new ranked match record with status "waiting".
