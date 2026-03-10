@@ -38,6 +38,9 @@ export default function SideBarNav() {
       >
         Profile
       </NavLink>
+      <NavLink to="/rankedmatch" className={navClass}>
+        Ranked Match
+      </NavLink>
     </div>
   );
 }
