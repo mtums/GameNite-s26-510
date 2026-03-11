@@ -1,0 +1,173 @@
+import { withAuth } from "@gamenite/shared";
+import { type RestAPI } from "../types.ts";
+import { checkAuth } from "../services/auth.service.ts";
+import {
+  createRankedMatch,
+  joinRankedMatch,
+  recordMatchResult,
+  getRankedMatchById,
+  getLeaderboard,
+  getMatchHistory,
+  findRanking,
+} from "../services/ranking.service.ts";
+import { z } from "zod";
+
+// zod validation
+const zRankedGameKey = z.enum(["nim", "guesser", "connect4"]);
+
+const zCreateMatchPayload = z.object({
+  gameKey: zRankedGameKey,
+});
+
+const zRecordResultPayload = z.object({
+  winnerId: z.string(),
+});
+
+/**
+ * POST /api/ranking/match/create
+ * creates a new ranked match for the authenticated user.
+ */
+export const postCreateMatch: RestAPI = async (req, res) => {
+  const body = withAuth(zCreateMatchPayload).safeParse(req.body);
+  if (!body.success) {
+    res.status(400).send({ error: "Poorly-formed request" });
+    return;
+  }
+
+  const user = await checkAuth(body.data.auth);
+  if (!user) {
+    res.status(403).send({ error: "Invalid credentials" });
+    return;
+  }
+  const match = await createRankedMatch(user.userId, body.data.payload.gameKey, new Date());
+  res.send(match);
+};
+
+/**
+ * POST /api/ranking/match/:matchId/join
+ * joins an existing ranked match as the second player.
+ */
+export const postJoinMatch: RestAPI<object, { matchId: string }> = async (req, res) => {
+  const body = withAuth(z.object({})).safeParse(req.body);
+  if (!body.success) {
+    res.status(400).send({ error: "Poorly-formed request" });
+    return;
+  }
+  const user = await checkAuth(body.data.auth);
+  if (!user) {
+    res.status(403).send({ error: "Invalid credentials" });
+    return;
+  }
+  try {
+    const match = await joinRankedMatch(req.params.matchId, user.userId);
+    res.send(match);
+  } catch (err) {
+    res.status(400).send({ error: (err as Error).message });
+  }
+};
+
+/**
+ * POST /api/ranking/match/:matchId/result
+ * records the result of a completed ranked match and updates Elo ratings.
+ */
+export const postMatchResult: RestAPI<object, { matchId: string }> = async (req, res) => {
+  const body = withAuth(zRecordResultPayload).safeParse(req.body);
+  if (!body.success) {
+    res.status(400).send({ error: "Poorly-formed request" });
+    return;
+  }
+  const user = await checkAuth(body.data.auth);
+  if (!user) {
+    res.status(403).send({ error: "Invalid credentials" });
+    return;
+  }
+
+  try {
+    const result = await recordMatchResult(
+      req.params.matchId,
+      body.data.payload.winnerId,
+      new Date(),
+    );
+    res.send(result);
+  } catch (err) {
+    res.status(400).send({ error: (err as Error).message });
+  }
+};
+
+/**
+ * GET /api/ranking/match/:matchId
+ * returns information about a specific ranked match.
+ */
+export const getMatch: RestAPI<object, { matchId: string }> = async (req, res) => {
+  const match = await getRankedMatchById(req.params.matchId);
+  if (!match) {
+    res.status(404).send({ error: "Match not found" });
+    return;
+  }
+  res.send(match);
+};
+
+/**
+ * GET /api/ranking/leaderboard/:gameKey
+ * returns the global leaderboard for a given game, sorted by Elo descending.
+ */
+export const getLeaderboardByGame: RestAPI<object, { gameKey: string }> = async (req, res) => {
+  const gameKey = zRankedGameKey.safeParse(req.params.gameKey);
+  if (!gameKey.success) {
+    res.status(400).send({ error: "Invalid game key" });
+    return;
+  }
+  const leaderboard = await getLeaderboard(gameKey.data);
+  res.send(leaderboard);
+};
+
+/**
+ * GET /api/ranking/player/:username/:gameKey
+ * returns the ranking info for a specific player and game.
+ */
+export const getPlayerRanking: RestAPI<object, { username: string; gameKey: string }> = async (
+  req,
+  res,
+) => {
+  const gameKey = zRankedGameKey.safeParse(req.params.gameKey);
+  if (!gameKey.success) {
+    res.status(400).send({ error: "Invalid game key" });
+    return;
+  }
+  const { getUserByUsername } = await import("../services/auth.service.ts");
+  const user = await getUserByUsername(req.params.username);
+  if (!user) {
+    res.status(404).send({ error: "User not found" });
+    return;
+  }
+  const ranking = await findRanking(user.userId, gameKey.data);
+  if (!ranking) {
+    res.status(404).send({ error: "No ranking found for this player and game" });
+    return;
+  }
+  res.send(ranking.info);
+};
+
+/**
+ * GET /api/ranking/player/:username/:gameKey/history
+ * returns a player's ranked match history for a given game.
+ */
+export const getPlayerHistory: RestAPI<object, { username: string; gameKey: string }> = async (
+  req,
+  res,
+) => {
+  const gameKey = zRankedGameKey.safeParse(req.params.gameKey);
+  if (!gameKey.success) {
+    res.status(400).send({ error: "Invalid game key" });
+    return;
+  }
+  const { getUserByUsername } = await import("../services/auth.service.ts");
+  const user = await getUserByUsername(req.params.username);
+  if (!user) {
+    res.status(404).send({ error: "User not found" });
+    return;
+  }
+
+  const history = await getMatchHistory(user.userId, gameKey.data);
+  res.send(history);
+};

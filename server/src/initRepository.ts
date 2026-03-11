@@ -8,6 +8,10 @@ import {
   MessageRepo,
   ThreadRepo,
   UserRepo,
+  SeasonRepo,
+  RankingRepo,
+  RankedMatchRepo,
+  LeagueRepo,
 } from "./repository.ts";
 import type { GameRecord, ThreadRecord } from "./models.ts";
 import { createChat } from "./services/chat.service.ts";
@@ -117,6 +121,16 @@ async function resetStoredUsers() {
   await updateUser("user3", { display: "Frau Drei" });
 }
 
+async function resetStoredSeason() {
+  await SeasonRepo.clear();
+  await SeasonRepo.add({
+    name: "Season 1",
+    startDate: new Date().toISOString(),
+    endDate: null,
+    active: true,
+  });
+}
+
 export async function resetEverythingToDefaults() {
   await AuthRepo.clear();
   await ChatRepo.clear();
@@ -125,8 +139,13 @@ export async function resetEverythingToDefaults() {
   await MessageRepo.clear();
   await ThreadRepo.clear();
   await UserRepo.clear();
+  await RankingRepo.clear();
+  await RankedMatchRepo.clear();
+  await LeagueRepo.clear();
+  await SeasonRepo.clear();
 
   await resetStoredUsers();
   await resetStoredThreads();
   await resetStoredGames();
+  await resetStoredSeason();
 }
