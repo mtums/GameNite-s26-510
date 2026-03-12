@@ -70,6 +70,7 @@ export default function App() {
             <Route path="/game/new" element={<NewGame />} />
             <Route path="/game/:gameId" element={<Game />} />
             <Route path="/rankedmatch" element={<RankedMatchPage />} />
+            <Route path="/rankedmatch/:matchId" element={<RankedMatchPage />} />
             <Route path="/profile/:username" element={<Profile />} />
             <Route path="/*" element={<NoSuchRoute />} />
           </Route>
