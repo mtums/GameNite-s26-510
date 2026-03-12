@@ -93,7 +93,7 @@ describe("getMatchHistory", () => {
       .send({ auth: auth0, payload: { winnerId: userId } });
 
     const user = await getUserByUsername("user0");
-    const history = await getMatchHistory(user!.userId, "guesser");
+    const history = await getMatchHistory(user!.userId, "guess");
 
     expect(history.length).toBeGreaterThan(0);
     expect(history[0]).toMatchObject({ matchId, gameKey: "guesser", status: "completed" });

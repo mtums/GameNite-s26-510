@@ -129,7 +129,7 @@ export type Division = "Bronze" | "Silver" | "Gold" | "Platinum" | "Diamond";
 /**
  * the valid game keys that support ranked play
  */
-export type RankedGameKey = "nim" | "guesser" | "connect4";
+export type RankedGameKey = "nim" | "guess" | "connect4";
 
 /**
  * represents a player's ranking record for a particular game, stored in the database
