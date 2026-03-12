@@ -77,7 +77,7 @@ describe("getMatchHistory", () => {
   it("returns history after match", async () => {
     const response = await supertest(app)
       .post("/api/ranking/match/create")
-      .send({ auth: auth0, payload: { gameKey: "guesser" } });
+      .send({ auth: auth0, payload: { gameKey: "guess" } });
 
     const { matchId } = response.body;
 
@@ -85,7 +85,7 @@ describe("getMatchHistory", () => {
       .post(`/api/ranking/match/${matchId}/join`)
       .send({ auth: auth1, payload: {} });
 
-    const ranking = await supertest(app).get("/api/ranking/player/user0/guesser");
+    const ranking = await supertest(app).get("/api/ranking/player/user0/guess");
     const { userId } = ranking.body;
 
     await supertest(app)
@@ -96,7 +96,7 @@ describe("getMatchHistory", () => {
     const history = await getMatchHistory(user!.userId, "guess");
 
     expect(history.length).toBeGreaterThan(0);
-    expect(history[0]).toMatchObject({ matchId, gameKey: "guesser", status: "completed" });
+    expect(history[0]).toMatchObject({ matchId, gameKey: "guess", status: "completed" });
   });
 });
 

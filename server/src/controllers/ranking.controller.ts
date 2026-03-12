@@ -44,7 +44,6 @@ export const postCreateMatch: RestAPI = async (req, res) => {
   res.send(match);
 };
 
-
 // can add gameId into response
 /**
  * POST /api/ranking/match/:matchId/join
@@ -126,7 +125,7 @@ export const getMatch: RestAPI<object, { matchId: string }> = async (req, res) =
   res.send(match);
 };
 
-//create new game id 
+//create new game id
 /**
  * GET /api/ranking/leaderboard/:gameKey
  * returns the global leaderboard for a given game, sorted by Elo descending.
