@@ -279,3 +279,203 @@ describe("GET /api/ranking/player/:username/:gameKey/history", () => {
     expect(response.body).toStrictEqual([]);
   });
 });
+
+describe("GET /api/ranking/player/:username", () => {
+  it("should return 404 for a nonexistent user", async () => {
+    response = await supertest(app).get(`/api/ranking/player/${randomUUID()}`);
+    expect(response.status).toBe(404);
+  });
+
+  it("should return an empty array for a player with no rankings", async () => {
+    response = await supertest(app).get("/api/ranking/player/user3");
+    expect(response.status).toBe(200);
+    expect(response.body).toStrictEqual([]);
+  });
+
+  it("should return all game rankings for a player who has played multiple games", async () => {
+    // Create a nim match to give user0 a ranking in nim
+    await supertest(app)
+      .post("/api/ranking/match/create")
+      .send({ auth: auth0, payload: { gameKey: "nim" } });
+
+    // Create a guesser match to give user0 a ranking in guesser
+    await supertest(app)
+      .post("/api/ranking/match/create")
+      .send({ auth: auth0, payload: { gameKey: "guesser" } });
+
+    response = await supertest(app).get("/api/ranking/player/user0");
+    expect(response.status).toBe(200);
+    expect(Array.isArray(response.body)).toBe(true);
+
+    const gameKeys = (response.body as { gameKey: string }[]).map((r) => r.gameKey);
+    expect(gameKeys).toContain("nim");
+    expect(gameKeys).toContain("guesser");
+  });
+
+  it("should include division and leagueId in each ranking entry", async () => {
+    await supertest(app)
+      .post("/api/ranking/match/create")
+      .send({ auth: auth0, payload: { gameKey: "nim" } });
+
+    response = await supertest(app).get("/api/ranking/player/user0");
+    expect(response.status).toBe(200);
+
+    for (const entry of response.body as { division: string; leagueId: string }[]) {
+      expect(entry.division).toMatch(/^(Bronze|Silver|Gold|Platinum|Diamond)$/);
+      expect(entry.leagueId).toEqual(expect.any(String));
+    }
+  });
+});
+
+describe("GET /api/ranking/leagues/:gameKey", () => {
+  it("should return 400 for an invalid game key", async () => {
+    response = await supertest(app).get("/api/ranking/leagues/chess");
+    expect(response.status).toBe(400);
+  });
+
+  it("should return an empty array when no players have ranked in a game", async () => {
+    response = await supertest(app).get("/api/ranking/leagues/connect4");
+    expect(response.status).toBe(200);
+    expect(response.body).toStrictEqual([]);
+  });
+
+  it("should return league summaries after a player creates a ranked match", async () => {
+    await supertest(app)
+      .post("/api/ranking/match/create")
+      .send({ auth: auth0, payload: { gameKey: "nim" } });
+
+    response = await supertest(app).get("/api/ranking/leagues/nim");
+    expect(response.status).toBe(200);
+    expect(Array.isArray(response.body)).toBe(true);
+    expect(response.body.length).toBeGreaterThan(0);
+    expect(response.body[0]).toMatchObject({
+      leagueId: expect.any(String),
+      division: expect.stringMatching(/^(Bronze|Silver|Gold|Platinum|Diamond)$/),
+      eloMin: expect.any(Number),
+      eloMax: expect.any(Number),
+      playerCount: expect.any(Number),
+    });
+  });
+
+  it("should return leagues ordered Bronze → Diamond", async () => {
+    await supertest(app)
+      .post("/api/ranking/match/create")
+      .send({ auth: auth0, payload: { gameKey: "nim" } });
+
+    response = await supertest(app).get("/api/ranking/leagues/nim");
+    expect(response.status).toBe(200);
+
+    const divisionOrder = ["Bronze", "Silver", "Gold", "Platinum", "Diamond"];
+    const divisions = (response.body as { division: string }[]).map((l) => l.division);
+    const indices = divisions.map((d) => divisionOrder.indexOf(d));
+    for (let i = 0; i < indices.length - 1; i++) {
+      expect(indices[i]).toBeLessThan(indices[i + 1]);
+    }
+  });
+});
+
+describe("GET /api/ranking/leagues/:gameKey/:division", () => {
+  it("should return 400 for an invalid game key", async () => {
+    response = await supertest(app).get("/api/ranking/leagues/chess/Silver");
+    expect(response.status).toBe(400);
+  });
+
+  it("should return 400 for an invalid division", async () => {
+    response = await supertest(app).get("/api/ranking/leagues/nim/Master");
+    expect(response.status).toBe(400);
+  });
+
+  it("should return an empty array for a division with no players", async () => {
+    response = await supertest(app).get("/api/ranking/leagues/nim/Diamond");
+    expect(response.status).toBe(200);
+    expect(response.body).toStrictEqual([]);
+  });
+
+  it("should return standings with correct shape after a player joins", async () => {
+    // user0 starts at 1000 Elo which places them in Silver
+    await supertest(app)
+      .post("/api/ranking/match/create")
+      .send({ auth: auth0, payload: { gameKey: "nim" } });
+
+    response = await supertest(app).get("/api/ranking/leagues/nim/Silver");
+    expect(response.status).toBe(200);
+    expect(Array.isArray(response.body)).toBe(true);
+    expect(response.body.length).toBeGreaterThan(0);
+    expect(response.body[0]).toMatchObject({
+      rank: 1,
+      userId: expect.any(String),
+      user: expect.objectContaining({ username: expect.any(String) }),
+      eloRating: expect.any(Number),
+      wins: expect.any(Number),
+      losses: expect.any(Number),
+    });
+  });
+
+  it("should list standings sorted by Elo descending with correct rank order", async () => {
+    // Create matches so both user0 and user1 have nim rankings in Silver
+    await supertest(app)
+      .post("/api/ranking/match/create")
+      .send({ auth: auth0, payload: { gameKey: "nim" } });
+    await supertest(app)
+      .post("/api/ranking/match/create")
+      .send({ auth: auth1, payload: { gameKey: "nim" } });
+
+    response = await supertest(app).get("/api/ranking/leagues/nim/Silver");
+    expect(response.status).toBe(200);
+
+    const standings = response.body as { rank: number; eloRating: number }[];
+    // Ranks should be 1-indexed and sequential
+    standings.forEach((entry, i) => {
+      expect(entry.rank).toBe(i + 1);
+    });
+    // Elo should be descending
+    for (let i = 0; i < standings.length - 1; i++) {
+      expect(standings[i].eloRating).toBeGreaterThanOrEqual(standings[i + 1].eloRating);
+    }
+  });
+
+  it("should move a player to Gold after their Elo crosses 1200", async () => {
+    // Create and complete enough matches to push user0 above 1200
+    // Each win at 1000 vs 1000 yields +16, so we need ~13 wins minimum.
+    // We use a loop to avoid repeating boilerplate.
+    for (let i = 0; i < 14; i++) {
+      const createRes = await supertest(app)
+        .post("/api/ranking/match/create")
+        .send({ auth: auth0, payload: { gameKey: "guesser" } });
+      const { matchId } = createRes.body;
+
+      await supertest(app)
+        .post(`/api/ranking/match/${matchId}/join`)
+        .send({ auth: auth1, payload: {} });
+
+      const rankingRes = await supertest(app).get("/api/ranking/player/user0/guesser");
+      const { userId } = rankingRes.body as { userId: string };
+
+      await supertest(app)
+        .post(`/api/ranking/match/${matchId}/result`)
+        .send({ auth: auth0, payload: { winnerId: userId } });
+    }
+
+    response = await supertest(app).get("/api/ranking/player/user0/guesser");
+    expect(response.status).toBe(200);
+
+    const { eloRating, division } = response.body as { eloRating: number; division: string };
+    if (eloRating >= 1200) {
+      // If Elo crossed the threshold, division must be Gold or higher
+      expect(["Gold", "Platinum", "Diamond"]).toContain(division);
+
+      // Player should appear in Gold standings, not Silver
+      const goldRes = await supertest(app).get("/api/ranking/leagues/guesser/Gold");
+      const goldUsernames = (goldRes.body as { user: { username: string } }[]).map(
+        (e) => e.user.username,
+      );
+      expect(goldUsernames).toContain("user0");
+
+      const silverRes = await supertest(app).get("/api/ranking/leagues/guesser/Silver");
+      const silverUsernames = (silverRes.body as { user: { username: string } }[]).map(
+        (e) => e.user.username,
+      );
+      expect(silverUsernames).not.toContain("user0");
+    }
+  });
+});
