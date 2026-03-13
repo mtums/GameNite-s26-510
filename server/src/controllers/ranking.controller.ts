@@ -1,6 +1,6 @@
 import { withAuth } from "@gamenite/shared";
 import { type RestAPI } from "../types.ts";
-import { checkAuth } from "../services/auth.service.ts";
+import { checkAuth, getUserByUsername } from "../services/auth.service.ts";
 import {
   createRankedMatch,
   joinRankedMatch,
@@ -11,9 +11,10 @@ import {
   findRanking,
 } from "../services/ranking.service.ts";
 import { z } from "zod";
+import { createGame, joinGame } from "../services/game.service.ts";
 
 // zod validation
-const zRankedGameKey = z.enum(["nim", "guesser", "connect4"]);
+const zRankedGameKey = z.enum(["nim", "guess", "connect4"]);
 
 const zCreateMatchPayload = z.object({
   gameKey: zRankedGameKey,
@@ -43,6 +44,7 @@ export const postCreateMatch: RestAPI = async (req, res) => {
   res.send(match);
 };
 
+// can add gameId into response
 /**
  * POST /api/ranking/match/:matchId/join
  * joins an existing ranked match as the second player.
@@ -60,6 +62,22 @@ export const postJoinMatch: RestAPI<object, { matchId: string }> = async (req, r
   }
   try {
     const match = await joinRankedMatch(req.params.matchId, user.userId);
+    // Once both players have joined, create a real GameNite game for them to play
+
+    // add connect4 once merged into main
+    if (match.gameKey === "nim" || match.gameKey === "guess") {
+      const creator = await getUserByUsername(match.players[0].username);
+      if (creator) {
+        const game = await createGame(
+          { userId: creator.userId, username: creator.username },
+          match.gameKey,
+          new Date(),
+        );
+        await joinGame(game.gameId, { userId: user.userId, username: user.username });
+        res.send({ ...match, gameId: game.gameId });
+        return;
+      }
+    }
     res.send(match);
   } catch (err) {
     res.status(400).send({ error: (err as Error).message });
@@ -107,6 +125,7 @@ export const getMatch: RestAPI<object, { matchId: string }> = async (req, res) =
   res.send(match);
 };
 
+//create new game id
 /**
  * GET /api/ranking/leaderboard/:gameKey
  * returns the global leaderboard for a given game, sorted by Elo descending.
