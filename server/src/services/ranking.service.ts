@@ -23,10 +23,10 @@ const K_FACTOR = 32;
  */
 const DIVISION_THRESHOLDS: { division: Division; min: number; max: number }[] = [
   { division: "Bronze", min: 0, max: 999 },
-  { division: "Silver", min: 1000, max: 1499 },
-  { division: "Gold", min: 1500, max: 1999 },
-  { division: "Platinum", min: 2000, max: 2499 },
-  { division: "Diamond", min: 2500, max: Infinity },
+  { division: "Silver", min: 1000, max: 1199 },
+  { division: "Gold", min: 1200, max: 1399 },
+  { division: "Platinum", min: 1400, max: 1599 },
+  { division: "Diamond", min: 1600, max: Infinity },
 ];
 
 /** All ranked game keys, used for iterating over a player's rankings. */
