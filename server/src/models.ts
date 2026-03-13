@@ -171,6 +171,7 @@ export interface RankedMatchRecord {
   eloChanges: Record<RecordId, number>; // userId to elo
   ranked: true;
   status: "waiting" | "in_progress" | "completed";
+  gameId?: RecordId; // References Game records
   createdAt: DateISO;
   completedAt: DateISO | null;
 }
