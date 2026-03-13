@@ -12,6 +12,7 @@ import {
 } from "../services/ranking.service.ts";
 import { z } from "zod";
 import { createGame, joinGame } from "../services/game.service.ts";
+import { RankedMatchRepo } from "../repository.ts";
 
 // zod validation
 const zRankedGameKey = z.enum(["nim", "guess", "connect4"]);
@@ -74,6 +75,12 @@ export const postJoinMatch: RestAPI<object, { matchId: string }> = async (req, r
           new Date(),
         );
         await joinGame(game.gameId, { userId: user.userId, username: user.username });
+
+        // Save gameId onto the ranked match record so GET match/:matchId can return it
+        const matchRecord = await RankedMatchRepo.find(req.params.matchId);
+        if (matchRecord) {
+          await RankedMatchRepo.set(req.params.matchId, { ...matchRecord, gameId: game.gameId });
+        }
         res.send({ ...match, gameId: game.gameId });
         return;
       }
