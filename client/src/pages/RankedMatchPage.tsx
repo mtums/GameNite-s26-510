@@ -20,6 +20,7 @@ interface RankedMatch {
   updatedRatings?: Record<string, number>;
   createdAt?: string;
   completedAt?: string | null;
+  gameId: string;
 }
 
 export default function RankedMatchPage() {
@@ -173,7 +174,7 @@ export default function RankedMatchPage() {
   useEffect(() => {
     if (match?.status === "in_progress") {
       // Navigate to game
-      //navigate(`/game/${match.gameKey}/${match.matchId}`);
+      navigate(`/game/${match.gameId}`);
     }
   }, [match, navigate]);
 
@@ -195,7 +196,7 @@ export default function RankedMatchPage() {
     <>
       <h2>Ranked Matchmaking</h2>
 
-      {match?.status === "waiting" && (
+      {(!match || match.status === "waiting") && (
         <div>
           <select
             value={gameMode}
