@@ -30,4 +30,4 @@ export type Connect4View = Connect4State;
  * it is your turn.
  */
 export type Connect4Move = z.infer<typeof zConnect4Move>;
-export const zConnect4Move = z.number().int().gte(0).lte(6);
+export const zConnect4Move = z.number().int().gte(0); //Validate input is positive, upper bounds handled in connect4.ts

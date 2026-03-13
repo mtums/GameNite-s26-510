@@ -10,7 +10,7 @@ import { type GameLogic } from "./gameLogic.ts";
  * @returns 0 if player 0 has a winning combination, 1 if player 1 has a winning combination,
  * or null if there is no winner found
  */
-function checkForFour(board: (0 | 1 | null)[][]): 0 | 1 | null {
+export function checkForFour(board: (0 | 1 | null)[][]): 0 | 1 | null {
   const rows = board.length;
   const cols = board[0].length;
 
