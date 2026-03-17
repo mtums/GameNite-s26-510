@@ -1,10 +1,9 @@
 import "./Game.css";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import useAuth from "../hooks/useAuth.ts";
 import { useNavigate, useParams } from "react-router-dom";
 
 interface RankedPlayer {
-  userId: string;
   username: string;
   display: string;
   createdAt: string;
@@ -28,9 +27,32 @@ export default function RankedMatchPage() {
   const [err, setErr] = useState("");
   const [match, setMatch] = useState<RankedMatch | null>(null);
   const [joinMatchId, setJoinMatchId] = useState("");
+
   const auth = useAuth();
   const navigate = useNavigate();
   const { matchId } = useParams();
+
+  const winnerDisplay = useMemo(() => {
+    if (!match?.winnerId) {
+      return "Unknown";
+    }
+
+    const winnerEntry = Object.entries(match.updatedRatings ?? {}).find(
+      ([playerName]) => playerName === match.winnerId,
+    );
+    if (winnerEntry) {
+      return winnerEntry[0];
+    }
+
+    const eloEntry = Object.entries(match.eloChanges ?? {}).find(
+      ([playerName, change]) => change > 0,
+    );
+    if (eloEntry) {
+      return eloEntry[0];
+    }
+
+    return match.winnerId;
+  }, [match]);
 
   useEffect(() => {
     if (matchId) {
@@ -38,10 +60,51 @@ export default function RankedMatchPage() {
     }
 
     const savedMatchId = localStorage.getItem("activeRankedMatchId");
-    if (savedMatchId) {
-      navigate(`/rankedmatch/${savedMatchId}`);
+    if (!savedMatchId) {
+      return;
     }
-  }, [matchId, navigate]);
+
+    const tryRestoreMatch = async () => {
+      try {
+        const response = await fetch(`/api/ranking/match/${savedMatchId}`, {
+          method: "GET",
+          credentials: "include",
+        });
+
+        if (!response.ok) {
+          localStorage.removeItem("activeRankedMatchId");
+          return;
+        }
+
+        const data = (await response.json()) as RankedMatch;
+        const isPlayerInMatch = data.players.some((player) => player.username === auth.username);
+
+        if (!isPlayerInMatch) {
+          localStorage.removeItem("activeRankedMatchId");
+          return;
+        }
+
+        setMatch(data);
+
+        if (data.status === "completed") {
+          localStorage.removeItem("activeRankedMatchId");
+          navigate(`/rankedmatch/${savedMatchId}`);
+          return;
+        }
+
+        if (data.status === "in_progress" && data.gameId) {
+          navigate(`/game/${data.gameId}`);
+          return;
+        }
+
+        navigate(`/rankedmatch/${savedMatchId}`);
+      } catch {
+        localStorage.removeItem("activeRankedMatchId");
+      }
+    };
+
+    void tryRestoreMatch();
+  }, [matchId, navigate, auth.username]);
 
   const handleCreateMatch = async () => {
     if (!gameMode) {
@@ -71,8 +134,15 @@ export default function RankedMatchPage() {
       }
 
       const data = (await response.json()) as RankedMatch;
+
       setMatch(data);
       localStorage.setItem("activeRankedMatchId", data.matchId);
+
+      if (data.status === "in_progress" && data.gameId) {
+        navigate(`/game/${data.gameId}`);
+        return;
+      }
+
       navigate(`/rankedmatch/${data.matchId}`);
     } catch (error) {
       setErr(error instanceof Error ? error.message : "Something went wrong.");
@@ -105,8 +175,15 @@ export default function RankedMatchPage() {
       }
 
       const data = (await response.json()) as RankedMatch;
+
       setMatch(data);
       localStorage.setItem("activeRankedMatchId", data.matchId);
+
+      if (data.status === "in_progress" && data.gameId) {
+        navigate(`/game/${data.gameId}`);
+        return;
+      }
+
       navigate(`/rankedmatch/${data.matchId}`);
     } catch (error) {
       setErr(error instanceof Error ? error.message : "Something went wrong.");
@@ -130,8 +207,19 @@ export default function RankedMatchPage() {
         }
 
         const data = (await response.json()) as RankedMatch;
+
         setMatch(data);
+
+        if (data.status === "completed") {
+          localStorage.removeItem("activeRankedMatchId");
+          return;
+        }
+
         localStorage.setItem("activeRankedMatchId", data.matchId);
+
+        if (data.status === "in_progress" && data.gameId) {
+          navigate(`/game/${data.gameId}`);
+        }
       } catch (error) {
         setErr(error instanceof Error ? error.message : "Something went wrong.");
       }
@@ -140,7 +228,7 @@ export default function RankedMatchPage() {
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [match?.matchId, match?.status]);
+  }, [match?.matchId, match?.status, navigate]);
 
   useEffect(() => {
     if (!matchId) {
@@ -161,21 +249,30 @@ export default function RankedMatchPage() {
         }
 
         const data = (await response.json()) as RankedMatch;
+
         setMatch(data);
+
+        if (data.status === "completed") {
+          localStorage.removeItem("activeRankedMatchId");
+          return;
+        }
+
         localStorage.setItem("activeRankedMatchId", data.matchId);
+
+        if (
+          data.status === "in_progress" &&
+          data.gameId &&
+          data.players.some((player) => player.username === auth.username)
+        ) {
+          navigate(`/game/${data.gameId}`);
+        }
       } catch (error) {
         setErr(error instanceof Error ? error.message : "Something went wrong.");
       }
     };
 
     void loadMatch();
-  }, [matchId]);
-
-  useEffect(() => {
-    if (match?.status === "in_progress" && match.gameId) {
-      navigate(`/game/${match.gameId}`);
-    }
-  }, [match, navigate]);
+  }, [matchId, navigate, auth.username]);
 
   let statusMessage = "Not joined yet";
 
@@ -190,6 +287,10 @@ export default function RankedMatchPage() {
   if (match?.status === "completed") {
     statusMessage = "Match complete";
   }
+
+  console.log("completed match", match);
+  console.log("updatedRatings", match?.updatedRatings);
+  console.log("eloChanges", match?.eloChanges);
 
   return (
     <>
@@ -209,6 +310,7 @@ export default function RankedMatchPage() {
           >
             <option value="">— Select game mode —</option>
             <option value="nim">Nim</option>
+            <option value="guess">Guess</option>
             <option value="connect4">Connect 4</option>
           </select>
 
@@ -251,7 +353,7 @@ export default function RankedMatchPage() {
               <p>Players:</p>
               <ul>
                 {match.players.map((player) => (
-                  <li key={player.userId}>{player.display}</li>
+                  <li key={player.username}>{player.display}</li>
                 ))}
               </ul>
             </div>
@@ -260,12 +362,12 @@ export default function RankedMatchPage() {
 
         {match?.status === "completed" && (
           <div>
-            <p>Winner: {match.winnerId}</p>
+            <p>Winner: {winnerDisplay}</p>
 
             <p>Elo Changes:</p>
             <ul>
               {Object.entries(match.eloChanges ?? {}).map(([player, change]) => (
-                <li key={player}>
+                <li key={`elo-${player}`}>
                   {player}: {change > 0 ? `+${change}` : change}
                 </li>
               ))}
@@ -274,7 +376,7 @@ export default function RankedMatchPage() {
             <p>Updated Ratings:</p>
             <ul>
               {Object.entries(match.updatedRatings ?? {}).map(([player, rating]) => (
-                <li key={player}>
+                <li key={`rating-${player}`}>
                   {player}: {rating}
                 </li>
               ))}

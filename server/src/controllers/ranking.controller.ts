@@ -21,8 +21,11 @@ const zCreateMatchPayload = z.object({
   gameKey: zRankedGameKey,
 });
 
+// const zRecordResultPayload = z.object({
+//   winnerId: z.string(),
+// });
 const zRecordResultPayload = z.object({
-  winnerId: z.string(),
+  winnerUsername: z.string(),
 });
 
 /**
@@ -101,18 +104,21 @@ export const postMatchResult: RestAPI<object, { matchId: string }> = async (req,
     res.status(400).send({ error: "Poorly-formed request" });
     return;
   }
+
   const user = await checkAuth(body.data.auth);
   if (!user) {
     res.status(403).send({ error: "Invalid credentials" });
     return;
   }
 
+  const winner = await getUserByUsername(body.data.payload.winnerUsername);
+  if (!winner) {
+    res.status(404).send({ error: "Winner not found" });
+    return;
+  }
+
   try {
-    const result = await recordMatchResult(
-      req.params.matchId,
-      body.data.payload.winnerId,
-      new Date(),
-    );
+    const result = await recordMatchResult(req.params.matchId, winner.userId, new Date());
     res.send(result);
   } catch (err) {
     res.status(400).send({ error: (err as Error).message });
