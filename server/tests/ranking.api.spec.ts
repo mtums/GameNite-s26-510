@@ -39,12 +39,12 @@ describe("POST /api/ranking/match/create", () => {
     });
   });
 
-  it("should create a ranked match for guesser", async () => {
+  it("should create a ranked match for guess", async () => {
     response = await supertest(app)
       .post("/api/ranking/match/create")
-      .send({ auth: auth0, payload: { gameKey: "guesser" } });
+      .send({ auth: auth0, payload: { gameKey: "guess" } });
     expect(response.status).toBe(200);
-    expect(response.body).toMatchObject({ gameKey: "guesser", status: "waiting" });
+    expect(response.body).toMatchObject({ gameKey: "guess", status: "waiting" });
   });
 });
 

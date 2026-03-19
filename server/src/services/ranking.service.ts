@@ -53,6 +53,7 @@ export interface RankedMatchInfo {
   winnerId: RecordId | null;
   eloChanges: Record<RecordId, number>;
   status: "waiting" | "in_progress" | "completed";
+  gameId?: RecordId;
   createdAt: Date;
   completedAt: Date | null;
 }
@@ -161,6 +162,7 @@ async function populateMatchInfo(
     winnerId: record.winnerId,
     eloChanges: record.eloChanges,
     status: record.status,
+    gameId: record.gameId,
     createdAt: new Date(record.createdAt),
     completedAt: record.completedAt ? new Date(record.completedAt) : null,
   };
