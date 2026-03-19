@@ -301,7 +301,7 @@ describe("GET /api/ranking/player/:username", () => {
     // Create a guesser match to give user0 a ranking in guesser
     await supertest(app)
       .post("/api/ranking/match/create")
-      .send({ auth: auth0, payload: { gameKey: "guesser" } });
+      .send({ auth: auth0, payload: { gameKey: "guess" } });
 
     response = await supertest(app).get("/api/ranking/player/user0");
     expect(response.status).toBe(200);
@@ -441,14 +441,14 @@ describe("GET /api/ranking/leagues/:gameKey/:division", () => {
     for (let i = 0; i < 14; i++) {
       const createRes = await supertest(app)
         .post("/api/ranking/match/create")
-        .send({ auth: auth0, payload: { gameKey: "guesser" } });
+        .send({ auth: auth0, payload: { gameKey: "guess" } });
       const { matchId } = createRes.body;
 
       await supertest(app)
         .post(`/api/ranking/match/${matchId}/join`)
         .send({ auth: auth1, payload: {} });
 
-      const rankingRes = await supertest(app).get("/api/ranking/player/user0/guesser");
+      const rankingRes = await supertest(app).get("/api/ranking/player/user0/guess");
       const { userId } = rankingRes.body as { userId: string };
 
       await supertest(app)
@@ -465,13 +465,13 @@ describe("GET /api/ranking/leagues/:gameKey/:division", () => {
       expect(["Gold", "Platinum", "Diamond"]).toContain(division);
 
       // Player should appear in Gold standings, not Silver
-      const goldRes = await supertest(app).get("/api/ranking/leagues/guesser/Gold");
+      const goldRes = await supertest(app).get("/api/ranking/leagues/guess/Gold");
       const goldUsernames = (goldRes.body as { user: { username: string } }[]).map(
         (e) => e.user.username,
       );
       expect(goldUsernames).toContain("user0");
 
-      const silverRes = await supertest(app).get("/api/ranking/leagues/guesser/Silver");
+      const silverRes = await supertest(app).get("/api/ranking/leagues/guess/Silver");
       const silverUsernames = (silverRes.body as { user: { username: string } }[]).map(
         (e) => e.user.username,
       );
