@@ -12,15 +12,14 @@ import type {
 const DEFAULT_ELO = 1000;
 
 /**
- * Elo K-factor: controls how much a single match can shift a player's rating.
- * We use 32 for players below 1200, 24 above
+ * Elo K-factor: flat 32 as per spec (configurable for tuning after live data).
  */
-function kFactor(elo: number): number {
-  return elo < 1200 ? 32 : 24;
-}
+const K_FACTOR = 32;
 
 /**
- * Division thresholds - a player's division is determined by their Elo rating
+ * Division thresholds per spec:
+ *   Bronze 0–999 | Silver 1000–1499 | Gold 1500–1999 |
+ *   Platinum 2000–2499 | Diamond 2500+
  */
 const DIVISION_THRESHOLDS: { division: Division; min: number; max: number }[] = [
   { division: "Bronze", min: 0, max: 999 },
@@ -29,6 +28,9 @@ const DIVISION_THRESHOLDS: { division: Division; min: number; max: number }[] = 
   { division: "Platinum", min: 1400, max: 1599 },
   { division: "Diamond", min: 1600, max: Infinity },
 ];
+
+/** All ranked game keys, used for iterating over a player's rankings. */
+const ALL_RANKED_GAME_KEYS: RankedGameKey[] = ["nim", "guess", "connect4"];
 
 export interface RankingInfo {
   rankingId: RecordId;
@@ -39,6 +41,7 @@ export interface RankingInfo {
   wins: number;
   losses: number;
   division: Division;
+  leagueId: RecordId;
   seasonId: RecordId;
   matchHistory: RecordId[];
 }
@@ -63,8 +66,29 @@ export interface EloUpdateResult {
   winnerNewElo: number;
   loserNewElo: number;
 }
+
+export interface LeagueStandingsEntry {
+  rank: number;
+  userId: RecordId;
+  user: SafeUserInfo;
+  eloRating: number;
+  wins: number;
+  losses: number;
+}
+
+export interface LeagueSummary {
+  leagueId: RecordId;
+  division: Division;
+  eloMin: number;
+  eloMax: number;
+  playerCount: number;
+}
+
 /**
- * Determines a player's division based on their current Elo rating
+ * Determines a player's division based on their current Elo rating.
+ *
+ * @param elo - The player's current Elo rating
+ * @returns The division the player belongs to
  */
 export function getDivision(elo: number): Division {
   for (const { division, min, max } of DIVISION_THRESHOLDS) {
@@ -74,27 +98,32 @@ export function getDivision(elo: number): Division {
 }
 
 /**
- * Calculates Elo changes for a match result using the standard Elo formula:
- *   E_A = 1 / (1 + 10^((R_B - R_A) / 400))
+ * Calculates Elo changes for a match result using the spec Elo formula:
+ *   E_A = 1 / (1 + 10^((R_B - R_A) / 1000))
  *   R_A' = R_A + K * (S_A - E_A)
+ * At a 1000-point gap this yields ~91% expected win probability.
  *
- * @param winnerElo - current Elo of the winner
- * @param loserElo - current Elo of the loser
- * @returns the Elo delta for winner (positive) and loser (negative)
+ * @param winnerElo - Current Elo of the winner
+ * @param loserElo - Current Elo of the loser
+ * @returns The Elo delta for the winner (positive) and loser (negative)
  */
 export function calculateEloChange(
   winnerElo: number,
   loserElo: number,
 ): { winnerDelta: number; loserDelta: number } {
-  const expectedWinner = 1 / (1 + Math.pow(10, (loserElo - winnerElo) / 400));
+  const expectedWinner = 1 / (1 + Math.pow(10, (loserElo - winnerElo) / 1000));
   const expectedLoser = 1 - expectedWinner;
-  const winnerDelta = Math.round(kFactor(winnerElo) * (1 - expectedWinner));
-  const loserDelta = Math.round(kFactor(loserElo) * (0 - expectedLoser));
+  const winnerDelta = Math.round(K_FACTOR * (1 - expectedWinner));
+  const loserDelta = Math.round(K_FACTOR * (0 - expectedLoser));
   return { winnerDelta, loserDelta };
 }
 
 /**
  * Populates a RankingInfo object from a stored RankingRecord.
+ *
+ * @param rankingId - The ID of the ranking record
+ * @param record - The raw ranking record from the database
+ * @returns A fully populated RankingInfo object
  */
 async function populateRankingInfo(
   rankingId: RecordId,
@@ -109,6 +138,7 @@ async function populateRankingInfo(
     wins: record.wins,
     losses: record.losses,
     division: getDivision(record.eloRating),
+    leagueId: record.leagueId,
     seasonId: record.seasonId,
     matchHistory: record.matchHistory,
   };
@@ -116,6 +146,10 @@ async function populateRankingInfo(
 
 /**
  * Populates a RankedMatchInfo object from a stored RankedMatchRecord.
+ *
+ * @param matchId - The ID of the match record
+ * @param record - The raw match record from the database
+ * @returns A fully populated RankedMatchInfo object
  */
 async function populateMatchInfo(
   matchId: RecordId,
@@ -135,7 +169,10 @@ async function populateMatchInfo(
 }
 
 /**
- * Returns the currently active season, or throws if none exists.
+ * Returns the currently active season.
+ *
+ * @returns The active season's ID and name
+ * @throws If no active season exists
  */
 export async function getActiveSeason(): Promise<{ seasonId: RecordId; name: string }> {
   const keys = await SeasonRepo.getAllKeys();
@@ -148,6 +185,10 @@ export async function getActiveSeason(): Promise<{ seasonId: RecordId; name: str
 
 /**
  * Creates a new season and marks all others as inactive.
+ *
+ * @param name - The name for the new season
+ * @param startDate - When the season starts
+ * @returns The ID of the newly created season
  */
 export async function createSeason(name: string, startDate: Date): Promise<RecordId> {
   const keys = await SeasonRepo.getAllKeys();
@@ -167,7 +208,10 @@ export async function createSeason(name: string, startDate: Date): Promise<Recor
 
 /**
  * Finds the ranking record for a specific user and game in the active season.
- * Returns null if no ranking exists yet.
+ *
+ * @param userId - The user to look up
+ * @param gameKey - The game to look up the ranking for
+ * @returns The ranking ID and populated info, or null if no ranking exists yet
  */
 export async function findRanking(
   userId: RecordId,
@@ -186,7 +230,11 @@ export async function findRanking(
 
 /**
  * Gets or creates a ranking record for a player in the active season.
- * New players start at DEFAULT_ELO (1000) in Silver division.
+ * New players start at DEFAULT_ELO (1000), placing them in Silver division.
+ *
+ * @param userId - The user to get or create a ranking for
+ * @param gameKey - The game to get or create the ranking for
+ * @returns The ranking ID and populated info
  */
 export async function getOrCreateRanking(
   userId: RecordId,
@@ -199,6 +247,15 @@ export async function getOrCreateRanking(
 
   // Find or create the appropriate league for this player's starting Elo
   const leagueId = await getOrCreateLeague(gameKey, seasonId, getDivision(DEFAULT_ELO));
+
+  // Register the player in their starting league's playerIds
+  const league = await LeagueRepo.get(leagueId);
+  if (!league.playerIds.includes(userId)) {
+    await LeagueRepo.set(leagueId, {
+      ...league,
+      playerIds: [...league.playerIds, userId],
+    });
+  }
 
   const record: RankingRecord = {
     userId,
@@ -215,7 +272,11 @@ export async function getOrCreateRanking(
 }
 
 /**
- * Gets a player's ranking info by ranking id.
+ * Gets a player's ranking info by ranking ID.
+ *
+ * @param rankingId - The ID of the ranking record to retrieve
+ * @returns The populated ranking info
+ * @throws If no record exists for the given ID
  */
 export async function getRankingById(rankingId: RecordId): Promise<RankingInfo> {
   const record = await RankingRepo.get(rankingId);
@@ -224,6 +285,9 @@ export async function getRankingById(rankingId: RecordId): Promise<RankingInfo> 
 
 /**
  * Returns all rankings for a given game in the active season, sorted by Elo descending.
+ *
+ * @param gameKey - The game to retrieve the leaderboard for
+ * @returns A list of ranking infos sorted by Elo descending
  */
 export async function getLeaderboard(gameKey: RankedGameKey): Promise<RankingInfo[]> {
   const { seasonId } = await getActiveSeason();
@@ -239,7 +303,27 @@ export async function getLeaderboard(gameKey: RankedGameKey): Promise<RankingInf
 }
 
 /**
+ * Returns all rankings across every ranked game for a given user in the active
+ * season. Games with no ranking record are omitted. Used to power the
+ * "league per game" section on a user profile.
+ *
+ * @param userId - The user to retrieve rankings for
+ * @returns A list of ranking infos, one per game the player has ranked in
+ */
+export async function getAllRankingsForUser(userId: RecordId): Promise<RankingInfo[]> {
+  const results = await Promise.all(
+    ALL_RANKED_GAME_KEYS.map((gameKey) => findRanking(userId, gameKey)),
+  );
+  return results.filter(Boolean).map((r) => r!.info);
+}
+
+/**
  * Gets or creates a league for a given game, season, and division.
+ *
+ * @param gameKey - The game this league belongs to
+ * @param seasonId - The season this league belongs to
+ * @param division - The division tier for this league
+ * @returns The ID of the existing or newly created league
  */
 export async function getOrCreateLeague(
   gameKey: RankedGameKey,
@@ -271,6 +355,13 @@ export async function getOrCreateLeague(
 /**
  * Moves a player to the correct league based on their updated Elo.
  * Removes them from their old league and adds them to their new one.
+ *
+ * @param userId - The player to reassign
+ * @param gameKey - The game this league belongs to
+ * @param seasonId - The season this league belongs to
+ * @param oldLeagueId - The player's current league ID
+ * @param newElo - The player's updated Elo rating
+ * @returns The ID of the league the player now belongs to
  */
 async function updatePlayerLeague(
   userId: RecordId,
@@ -302,12 +393,96 @@ async function updatePlayerLeague(
 }
 
 /**
+ * Returns a summary of every division in the active season for a given game,
+ * ordered Bronze → Diamond. Used to populate a "pick a division" selector.
+ *
+ * @param gameKey - The game to retrieve leagues for
+ * @returns A list of league summaries ordered Bronze → Diamond
+ */
+export async function getAllLeaguesForGame(gameKey: RankedGameKey): Promise<LeagueSummary[]> {
+  const { seasonId } = await getActiveSeason();
+  const keys = await LeagueRepo.getAllKeys();
+  const summaries: LeagueSummary[] = [];
+
+  for (const key of keys) {
+    const league = await LeagueRepo.get(key);
+    if (league.gameKey === gameKey && league.seasonId === seasonId) {
+      summaries.push({
+        leagueId: key,
+        division: league.division,
+        eloMin: league.eloMin,
+        eloMax: league.eloMax,
+        playerCount: league.playerIds.length,
+      });
+    }
+  }
+
+  const divisionOrder: Division[] = ["Bronze", "Silver", "Gold", "Platinum", "Diamond"];
+  summaries.sort((a, b) => divisionOrder.indexOf(a.division) - divisionOrder.indexOf(b.division));
+  return summaries;
+}
+
+/**
+ * Returns the ordered standings for a single division within the active season.
+ * Players are sorted by Elo descending; rank is 1-indexed.
+ *
+ * @param gameKey - The game to retrieve standings for
+ * @param division - The division tier to retrieve standings for
+ * @returns A ranked list of players in the division, sorted by Elo descending
+ */
+export async function getLeagueStandings(
+  gameKey: RankedGameKey,
+  division: Division,
+): Promise<LeagueStandingsEntry[]> {
+  const { seasonId } = await getActiveSeason();
+
+  const leagueKeys = await LeagueRepo.getAllKeys();
+  let leaguePlayerIds: RecordId[] = [];
+  for (const key of leagueKeys) {
+    const league = await LeagueRepo.get(key);
+    if (
+      league.gameKey === gameKey &&
+      league.seasonId === seasonId &&
+      league.division === division
+    ) {
+      leaguePlayerIds = league.playerIds;
+      break;
+    }
+  }
+
+  if (leaguePlayerIds.length === 0) return [];
+
+  const rankingKeys = await RankingRepo.getAllKeys();
+  const entries: Omit<LeagueStandingsEntry, "rank">[] = [];
+
+  for (const key of rankingKeys) {
+    const record = await RankingRepo.get(key);
+    if (
+      record.gameKey === gameKey &&
+      record.seasonId === seasonId &&
+      leaguePlayerIds.includes(record.userId)
+    ) {
+      entries.push({
+        userId: record.userId,
+        user: await populateSafeUserInfo(record.userId),
+        eloRating: record.eloRating,
+        wins: record.wins,
+        losses: record.losses,
+      });
+    }
+  }
+
+  entries.sort((a, b) => b.eloRating - a.eloRating);
+  return entries.map((e, i) => ({ rank: i + 1, ...e }));
+}
+
+/**
  * Creates a new ranked match record with status "waiting".
  *
  * @param userId - The player creating the match
  * @param gameKey - Which game this match is for
  * @param createdAt - When the match was created
- * @returns the new match info
+ * @returns The new match info
  */
 export async function createRankedMatch(
   userId: RecordId,
@@ -335,8 +510,8 @@ export async function createRankedMatch(
  *
  * @param matchId - The match to join
  * @param userId - The joining player
- * @returns the updated match info
- * @throws if the match is not found, not waiting, or the player is already in it
+ * @returns The updated match info
+ * @throws If the match is not found, not waiting, or the player is already in it
  */
 export async function joinRankedMatch(
   matchId: RecordId,
@@ -364,8 +539,8 @@ export async function joinRankedMatch(
  * @param matchId - The match to complete
  * @param winnerId - The player who won
  * @param completedAt - When the match ended
- * @returns the Elo update result with both players' changes
- * @throws if the match is not found, already completed, or the winner is not a player
+ * @returns The Elo update result with both players' changes
+ * @throws If the match is not found, already completed, or the winner is not a player
  */
 export async function recordMatchResult(
   matchId: RecordId,
@@ -445,7 +620,10 @@ export async function recordMatchResult(
 }
 
 /**
- * Retrieves a ranked match by id.
+ * Retrieves a ranked match by ID.
+ *
+ * @param matchId - The ID of the match to retrieve
+ * @returns The populated match info, or null if not found
  */
 export async function getRankedMatchById(matchId: RecordId): Promise<RankedMatchInfo | null> {
   const match = await RankedMatchRepo.find(matchId);
@@ -455,6 +633,11 @@ export async function getRankedMatchById(matchId: RecordId): Promise<RankedMatch
 
 /**
  * Returns a player's full ranked match history for a given game.
+ *
+ * @param userId - The player to retrieve history for
+ * @param gameKey - The game to retrieve match history for
+ * @returns A list of populated match infos in chronological order, or an empty
+ *          array if the player has no ranking record for this game
  */
 export async function getMatchHistory(
   userId: RecordId,

@@ -23,7 +23,7 @@ app.use(
     .use(
       "/game",
       express
-        .Router() //
+        .Router()
         .post("/create", game.postCreate)
         .get("/list", game.getList)
         .get("/:id", game.getById),
@@ -31,7 +31,7 @@ app.use(
     .use(
       "/thread",
       express
-        .Router() //
+        .Router()
         .post("/create", thread.postCreate)
         .get("/list", thread.getList)
         .get("/:id", thread.getById)
@@ -39,7 +39,7 @@ app.use(
     )
     .use(
       "/user",
-      Router() // Any concrete routes here should be disallowed as usernames
+      Router()
         .post("/list", user.postList)
         .post("/login", user.postLogin)
         .post("/signup", user.postSignup)
@@ -50,13 +50,21 @@ app.use(
       "/ranking",
       express
         .Router()
+        // Match
         .post("/match/create", ranking.postCreateMatch)
         .post("/match/:matchId/join", ranking.postJoinMatch)
         .post("/match/:matchId/result", ranking.postMatchResult)
         .get("/match/:matchId", ranking.getMatch)
+        // Leaderboard
         .get("/leaderboard/:gameKey", ranking.getLeaderboardByGame)
+        // Player profile — all games first, then specific-game routes
+        // (more specific paths must come before :gameKey wildcard)
+        .get("/player/:username", ranking.getAllPlayerRankings)
+        .get("/player/:username/:gameKey/history", ranking.getPlayerHistory)
         .get("/player/:username/:gameKey", ranking.getPlayerRanking)
-        .get("/player/:username/:gameKey/history", ranking.getPlayerHistory),
+        // Leagues
+        .get("/leagues/:gameKey", ranking.getLeaguesByGame)
+        .get("/leagues/:gameKey/:division", ranking.getLeagueStandingsByDivision),
     ),
 );
 
