@@ -49,6 +49,7 @@ export interface RankedMatchInfo {
   players: SafeUserInfo[];
   winnerId: RecordId | null;
   eloChanges: Record<RecordId, number>;
+  updatedRatings?: Record<RecordId, number>;
   status: "waiting" | "in_progress" | "completed";
   gameId?: RecordId;
   createdAt: Date;
@@ -127,6 +128,7 @@ async function populateMatchInfo(
     players: await Promise.all(record.players.map(populateSafeUserInfo)),
     winnerId: record.winnerId,
     eloChanges: record.eloChanges,
+    updatedRatings: record.updatedRatings,
     status: record.status,
     gameId: record.gameId,
     createdAt: new Date(record.createdAt),
@@ -430,6 +432,7 @@ export async function recordMatchResult(
     ...match,
     winnerId,
     eloChanges: { [winnerId]: winnerDelta, [loserId]: loserDelta },
+    updatedRatings: { [winnerId]: winnerNewElo, [loserId]: loserNewElo },
     status: "completed",
     completedAt: completedAt.toISOString(),
   });

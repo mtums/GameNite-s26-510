@@ -288,6 +288,11 @@ export default function RankedMatchPage() {
     statusMessage = "Match complete";
   }
 
+  function getPlayerName(username: string) {
+    const player = match?.players.find((p) => p.username === username);
+    return player?.display ?? username;
+  }
+
   console.log("completed match", match);
   console.log("updatedRatings", match?.updatedRatings);
   console.log("eloChanges", match?.eloChanges);
@@ -375,9 +380,9 @@ export default function RankedMatchPage() {
 
             <p>Updated Ratings:</p>
             <ul>
-              {Object.entries(match.updatedRatings ?? {}).map(([player, rating]) => (
-                <li key={`rating-${player}`}>
-                  {player}: {rating}
+              {Object.entries(match.updatedRatings ?? {}).map(([playerId, rating]) => (
+                <li key={playerId}>
+                  {getPlayerName(playerId)}: {rating}
                 </li>
               ))}
             </ul>
