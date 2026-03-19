@@ -166,12 +166,12 @@ export interface RankingRecord {
  */
 export interface RankedMatchRecord {
   gameKey: RankedGameKey;
-  players: RecordId[]; // References User records
+  players: RecordId[];
   winnerId: RecordId | null;
   eloChanges: Record<RecordId, number>; // userId to elo
   ranked: true;
   status: "waiting" | "in_progress" | "completed";
-  gameId?: RecordId; // References Game records
+  gameId?: RecordId;
   createdAt: DateISO;
   completedAt: DateISO | null;
 }

@@ -14,16 +14,16 @@ import {
   getAllLeaguesForGame,
 } from "../services/ranking.service.ts";
 import { z } from "zod";
+import type { Division } from "../models.ts";
 import { createGame, joinGame } from "../services/game.service.ts";
 import { RankedMatchRepo } from "../repository.ts";
 
 // zod validation
 const zRankedGameKey = z.enum(["nim", "guess", "connect4"]);
+const zDivision = z.enum(["Bronze", "Silver", "Gold", "Platinum", "Diamond"]);
 
 const zCreateMatchPayload = z.object({ gameKey: zRankedGameKey });
 const zRecordResultPayload = z.object({ winnerId: z.string() });
-
-// ─── Match endpoints ──────────────────────────────────────────────────────────
 
 /**
  * POST /api/ranking/match/create

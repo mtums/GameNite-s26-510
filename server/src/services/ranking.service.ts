@@ -30,7 +30,7 @@ const DIVISION_THRESHOLDS: { division: Division; min: number; max: number }[] = 
 ];
 
 /** All ranked game keys, used for iterating over a player's rankings. */
-const ALL_RANKED_GAME_KEYS: RankedGameKey[] = ["nim", "guesser", "connect4"];
+const ALL_RANKED_GAME_KEYS: RankedGameKey[] = ["nim", "guess", "connect4"];
 
 export interface RankingInfo {
   rankingId: RecordId;
