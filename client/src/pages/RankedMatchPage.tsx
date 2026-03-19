@@ -293,10 +293,6 @@ export default function RankedMatchPage() {
     return player?.display ?? username;
   }
 
-  console.log("completed match", match);
-  console.log("updatedRatings", match?.updatedRatings);
-  console.log("eloChanges", match?.eloChanges);
-
   return (
     <>
       <h2>Ranked Matchmaking</h2>

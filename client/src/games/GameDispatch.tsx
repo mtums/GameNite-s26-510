@@ -119,13 +119,11 @@ export default function GameDispatch({
             return;
           }
 
-          console.error("Failed to record ranked match result:", resultText);
           throw new Error("Failed to record ranked match result.");
         }
 
         goBackToRankedMatch();
       } catch (error) {
-        console.error(error);
         hasHandledGameEnd.current = false;
       }
     };
