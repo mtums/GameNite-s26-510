@@ -309,7 +309,7 @@ describe("GET /api/ranking/player/:username", () => {
 
     const gameKeys = (response.body as { gameKey: string }[]).map((r) => r.gameKey);
     expect(gameKeys).toContain("nim");
-    expect(gameKeys).toContain("guesser");
+    expect(gameKeys).toContain("guess");
   });
 
   it("should include division and leagueId in each ranking entry", async () => {
@@ -456,7 +456,7 @@ describe("GET /api/ranking/leagues/:gameKey/:division", () => {
         .send({ auth: auth0, payload: { winnerId: userId } });
     }
 
-    response = await supertest(app).get("/api/ranking/player/user0/guesser");
+    response = await supertest(app).get("/api/ranking/player/user0/guess");
     expect(response.status).toBe(200);
 
     const { eloRating, division } = response.body as { eloRating: number; division: string };
