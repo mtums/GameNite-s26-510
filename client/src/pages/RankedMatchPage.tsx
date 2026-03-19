@@ -1,5 +1,5 @@
 import "./Game.css";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import useAuth from "../hooks/useAuth.ts";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -31,6 +31,34 @@ export default function RankedMatchPage() {
   const auth = useAuth();
   const navigate = useNavigate();
   const { matchId } = useParams();
+
+  const isCurrentUserInMatch = useCallback(
+    (data: RankedMatch) => {
+      return data.players.some((player) => player.username === auth.username);
+    },
+    [auth.username],
+  );
+
+  const goToGameIfReady = useCallback(
+    (data: RankedMatch) => {
+      if (data.status === "in_progress" && data.gameId && isCurrentUserInMatch(data)) {
+        navigate(`/game/${data.gameId}`);
+        return true;
+      }
+
+      return false;
+    },
+    [navigate, isCurrentUserInMatch],
+  );
+
+  const saveOrClearActiveMatch = useCallback((data: RankedMatch) => {
+    if (data.status === "completed") {
+      localStorage.removeItem("activeRankedMatchId");
+      return;
+    }
+
+    localStorage.setItem("activeRankedMatchId", data.matchId);
+  }, []);
 
   const winnerDisplay = useMemo(() => {
     if (!match?.winnerId) {
@@ -77,23 +105,15 @@ export default function RankedMatchPage() {
         }
 
         const data = (await response.json()) as RankedMatch;
-        const isPlayerInMatch = data.players.some((player) => player.username === auth.username);
-
-        if (!isPlayerInMatch) {
+        if (!isCurrentUserInMatch(data)) {
           localStorage.removeItem("activeRankedMatchId");
           return;
         }
 
         setMatch(data);
+        saveOrClearActiveMatch(data);
 
-        if (data.status === "completed") {
-          localStorage.removeItem("activeRankedMatchId");
-          navigate(`/rankedmatch/${savedMatchId}`);
-          return;
-        }
-
-        if (data.status === "in_progress" && data.gameId) {
-          navigate(`/game/${data.gameId}`);
+        if (goToGameIfReady(data)) {
           return;
         }
 
@@ -104,7 +124,14 @@ export default function RankedMatchPage() {
     };
 
     void tryRestoreMatch();
-  }, [matchId, navigate, auth.username]);
+  }, [
+    matchId,
+    navigate,
+    auth.username,
+    isCurrentUserInMatch,
+    goToGameIfReady,
+    saveOrClearActiveMatch,
+  ]);
 
   const handleCreateMatch = async () => {
     if (!gameMode) {
@@ -136,10 +163,9 @@ export default function RankedMatchPage() {
       const data = (await response.json()) as RankedMatch;
 
       setMatch(data);
-      localStorage.setItem("activeRankedMatchId", data.matchId);
+      saveOrClearActiveMatch(data);
 
-      if (data.status === "in_progress" && data.gameId) {
-        navigate(`/game/${data.gameId}`);
+      if (goToGameIfReady(data)) {
         return;
       }
 
@@ -177,10 +203,9 @@ export default function RankedMatchPage() {
       const data = (await response.json()) as RankedMatch;
 
       setMatch(data);
-      localStorage.setItem("activeRankedMatchId", data.matchId);
+      saveOrClearActiveMatch(data);
 
-      if (data.status === "in_progress" && data.gameId) {
-        navigate(`/game/${data.gameId}`);
+      if (goToGameIfReady(data)) {
         return;
       }
 
@@ -209,17 +234,8 @@ export default function RankedMatchPage() {
         const data = (await response.json()) as RankedMatch;
 
         setMatch(data);
-
-        if (data.status === "completed") {
-          localStorage.removeItem("activeRankedMatchId");
-          return;
-        }
-
-        localStorage.setItem("activeRankedMatchId", data.matchId);
-
-        if (data.status === "in_progress" && data.gameId) {
-          navigate(`/game/${data.gameId}`);
-        }
+        saveOrClearActiveMatch(data);
+        goToGameIfReady(data);
       } catch (error) {
         setErr(error instanceof Error ? error.message : "Something went wrong.");
       }
@@ -228,7 +244,7 @@ export default function RankedMatchPage() {
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [match?.matchId, match?.status, navigate]);
+  }, [goToGameIfReady, match?.matchId, match?.status, navigate, saveOrClearActiveMatch]);
 
   useEffect(() => {
     if (!matchId) {
@@ -251,28 +267,15 @@ export default function RankedMatchPage() {
         const data = (await response.json()) as RankedMatch;
 
         setMatch(data);
-
-        if (data.status === "completed") {
-          localStorage.removeItem("activeRankedMatchId");
-          return;
-        }
-
-        localStorage.setItem("activeRankedMatchId", data.matchId);
-
-        if (
-          data.status === "in_progress" &&
-          data.gameId &&
-          data.players.some((player) => player.username === auth.username)
-        ) {
-          navigate(`/game/${data.gameId}`);
-        }
+        saveOrClearActiveMatch(data);
+        goToGameIfReady(data);
       } catch (error) {
         setErr(error instanceof Error ? error.message : "Something went wrong.");
       }
     };
 
     void loadMatch();
-  }, [matchId, navigate, auth.username]);
+  }, [matchId, navigate, auth.username, goToGameIfReady, saveOrClearActiveMatch]);
 
   let statusMessage = "Not joined yet";
 
