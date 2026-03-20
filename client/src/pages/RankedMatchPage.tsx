@@ -2,12 +2,10 @@ import "./Game.css";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import useRankedMatch from "../hooks/useRankedMatch.ts";
-import useNewGameForm from "../hooks/useNewGameForm.ts";
 import { gameNames } from "../util/consts.ts";
 
 export default function RankedMatchPage() {
   const { matchId } = useParams();
-  const { gameKey } = useNewGameForm();
   const { match, err, setErr, createMatch, joinMatch } = useRankedMatch(matchId);
 
   const [gameMode, setGameMode] = useState("");
@@ -33,7 +31,7 @@ export default function RankedMatchPage() {
           <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
             <div>
               <select
-                value={gameKey}
+                value={gameMode}
                 aria-label="Game selection"
                 onChange={(e) => {
                   setGameMode(e.target.value);
