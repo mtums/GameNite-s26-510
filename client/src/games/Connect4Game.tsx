@@ -10,9 +10,10 @@ export default function Connect4Game({
   makeMove,
 }: GameProps<Connect4View, Connect4Move>): JSX.Element {
   const disabled = userPlayerIndex !== view.nextPlayer;
+  const gameOver = view.winner !== null;
 
   function handleColumnClick(colIndex: number) {
-    if (disabled) return;
+    if (disabled || gameOver) return;
     makeMove(colIndex);
   }
 
