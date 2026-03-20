@@ -18,10 +18,22 @@ export default function Connect4Game({
   }
 
   return (
-    <div className="content spacedSection">
+    <div className="content spacedSection" style={{ overflowY: "auto", maxHeight: "100vh" }}>
       <div>
         In Connect 4, players take turns dropping their pieces into the columns.
+        <div>
+          When it's your turn, click a column to drop your piece.
+          <ul>
+            <li>
+              Note that your piece will fall to the bottom of the column until it reaches the bottom
+              or hits another piece
+            </li>
+          </ul>
+        </div>
         <div>Whichever player places 4 of their pieces in a row first, wins!</div>
+        <ul>
+          <li>A winning combination can be vertical, horizontal, or diagonal</li>
+        </ul>
         <hr />
         <div style={{ display: "flex", justifyContent: "center" }}>
           <h3>
@@ -45,7 +57,7 @@ export default function Connect4Game({
           )}
         </div>
       </div>
-      <div style={{ display: "flex", justifyContent: "center", marginTop: "50px" }}>
+      <div style={{ display: "flex", justifyContent: "center", marginTop: "10px" }}>
         <div
           style={{
             display: "grid",
@@ -61,8 +73,8 @@ export default function Connect4Game({
               <div
                 key={`${rowIndex}-${colIndex}`}
                 style={{
-                  width: "50px",
-                  height: "50px",
+                  width: "40px",
+                  height: "40px",
                   borderRadius: "50%",
                   backgroundColor: cell === 0 ? "red" : cell === 1 ? "yellow" : "white",
                   border: "1px solid black",
