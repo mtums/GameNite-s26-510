@@ -169,6 +169,7 @@ export interface RankedMatchRecord {
   players: RecordId[];
   winnerId: RecordId | null;
   eloChanges: Record<RecordId, number>; // userId to elo
+  updatedRatings?: Record<RecordId, number>;
   ranked: true;
   status: "waiting" | "in_progress" | "completed";
   gameId?: RecordId;
