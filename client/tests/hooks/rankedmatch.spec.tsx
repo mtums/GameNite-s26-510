@@ -144,4 +144,178 @@ describe("RankedMatchPage", () => {
 
     expect(screen.getByText("Status: Waiting for opponent...")).not.toBeNull();
   });
+
+  it("renders completed match results (winner, elo, ratings)", () => {
+    mockedUseRankedMatch.mockReturnValue({
+      match: {
+        matchId: "match-123",
+        status: "completed",
+        gameKey: "nim",
+        players: [
+          { userId: "u1", display: "Alice" },
+          { userId: "u2", display: "Bob" },
+        ],
+        winnerId: "u1",
+        eloChanges: {
+          u1: 20,
+          u2: -20,
+        },
+        updatedRatings: {
+          u1: 1020,
+          u2: 980,
+        },
+      },
+      err: "",
+      setErr: mockedSetErr,
+      createMatch: mockedCreateMatch,
+      joinMatch: mockedJoinMatch,
+    });
+
+    render(<RankedMatchPage />);
+
+    // winner
+    expect(screen.getByText(/Winner:/)).not.toBeNull();
+    expect(screen.getByText(/Alice 🎉/)).not.toBeNull();
+
+    // elo changes
+    expect(screen.getByText("Elo Changes:")).not.toBeNull();
+    expect(screen.getByText("Alice: +20")).not.toBeNull();
+    expect(screen.getByText("Bob: -20")).not.toBeNull();
+
+    // updated ratings
+    expect(screen.getByText("Updated Ratings:")).not.toBeNull();
+    expect(screen.getByText("Alice: 1020")).not.toBeNull();
+    expect(screen.getByText("Bob: 980")).not.toBeNull();
+  });
+
+  it("shows Unknown when winnerId is null", () => {
+    mockedUseRankedMatch.mockReturnValue({
+      match: {
+        matchId: "m1",
+        status: "completed",
+        gameKey: "nim",
+        players: [],
+        winnerId: null,
+        eloChanges: {},
+        updatedRatings: {},
+      },
+      err: "",
+      setErr: mockedSetErr,
+      createMatch: mockedCreateMatch,
+      joinMatch: mockedJoinMatch,
+    });
+
+    render(<RankedMatchPage />);
+
+    expect(screen.getByText(/Unknown/)).not.toBeNull();
+  });
+  it("shows in-progress status when match is in progress", () => {
+    mockedUseRankedMatch.mockReturnValue({
+      match: {
+        matchId: "match-123",
+        status: "in_progress",
+        players: [],
+        gameKey: "nim",
+        winnerId: null,
+        eloChanges: {},
+        updatedRatings: {},
+      },
+      err: "",
+      setErr: mockedSetErr,
+      createMatch: mockedCreateMatch,
+      joinMatch: mockedJoinMatch,
+    });
+
+    render(<RankedMatchPage />);
+
+    expect(screen.getByText("Status: Match in progress")).not.toBeNull();
+  });
+
+  it("renders completed match results with player names", () => {
+    mockedUseRankedMatch.mockReturnValue({
+      match: {
+        matchId: "match-123",
+        status: "completed",
+        gameKey: "nim",
+        players: [
+          {
+            userId: "u1",
+            username: "alice",
+            display: "Alice",
+            createdAt: "2025-01-01",
+          },
+          {
+            userId: "u2",
+            username: "bob",
+            display: "Bob",
+            createdAt: "2025-01-01",
+          },
+        ],
+        winnerId: "u1",
+        eloChanges: {
+          u1: 20,
+          u2: -20,
+        },
+        updatedRatings: {
+          u1: 1020,
+          u2: 980,
+        },
+      },
+      err: "",
+      setErr: mockedSetErr,
+      createMatch: mockedCreateMatch,
+      joinMatch: mockedJoinMatch,
+    });
+
+    render(<RankedMatchPage />);
+
+    expect(screen.getByText("Status: Match complete")).not.toBeNull();
+    expect(screen.getByText(/Winner:/)).not.toBeNull();
+    expect(screen.getByText("Status: Match complete")).not.toBeNull();
+    expect(screen.getByText("Elo Changes:")).not.toBeNull();
+    expect(screen.getByText("Updated Ratings:")).not.toBeNull();
+
+    expect(screen.getByText("Winner: Alice 🎉")).not.toBeNull();
+    expect(screen.getByText("Alice: +20")).not.toBeNull();
+    expect(screen.getByText("Bob: -20")).not.toBeNull();
+    expect(screen.getByText("Alice: 1020")).not.toBeNull();
+    expect(screen.getByText("Bob: 980")).not.toBeNull();
+    expect(screen.getByText("Elo Changes:")).not.toBeNull();
+    expect(screen.getByText("Alice: +20")).not.toBeNull();
+    expect(screen.getByText("Bob: -20")).not.toBeNull();
+    expect(screen.getByText("Updated Ratings:")).not.toBeNull();
+    expect(screen.getByText("Alice: 1020")).not.toBeNull();
+    expect(screen.getByText("Bob: 980")).not.toBeNull();
+  });
+
+  it("falls back to raw player id when player is not found", () => {
+    mockedUseRankedMatch.mockReturnValue({
+      match: {
+        matchId: "match-999",
+        status: "completed",
+        gameKey: "nim",
+        players: [],
+        winnerId: "missing-user",
+        eloChanges: {
+          "missing-user": 15,
+        },
+        updatedRatings: {
+          "missing-user": 1015,
+        },
+      },
+      err: "",
+      setErr: mockedSetErr,
+      createMatch: mockedCreateMatch,
+      joinMatch: mockedJoinMatch,
+    });
+
+    render(<RankedMatchPage />);
+
+    expect(screen.getByText(/Winner:/)).not.toBeNull();
+    expect(screen.getByText("Winner: missing-user 🎉")).not.toBeNull();
+    expect(screen.getByText("missing-user: +15")).not.toBeNull();
+    expect(screen.getByText("missing-user: 1015")).not.toBeNull();
+    expect(screen.getByText("missing-user: +15")).not.toBeNull();
+    expect(screen.getByText("missing-user: 1015")).not.toBeNull();
+  });
 });
