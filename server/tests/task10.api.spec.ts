@@ -16,7 +16,7 @@ const auth0 = { username: "user0", password: "pwd0000" };
 const auth1 = { username: "user1", password: "pwd1111" };
 const auth2 = { username: "user2", password: "pwd2222" };
 
-// GET /api/ranking/match/eligible/:username/:gameKey
+// ─── GET /api/ranking/match/eligible/:username/:gameKey ───────────────────────
 
 describe("GET /api/ranking/match/eligible/:username/:gameKey", () => {
   it("should return 400 for an invalid game key", async () => {
@@ -92,7 +92,7 @@ describe("GET /api/ranking/match/eligible/:username/:gameKey", () => {
   });
 });
 
-// Division validation in joinRankedMatch
+// ─── Division validation in joinRankedMatch ───────────────────────────────────
 
 describe("joinRankedMatch — division validation", () => {
   it("should allow join when both players are in the same division (Silver)", async () => {
@@ -181,10 +181,7 @@ describe("joinRankedMatch — division validation", () => {
   });
 
   it("eligible endpoint should not show cross-division matches", async () => {
-    const { seasonId } = await getActiveSeason();
-
-    // user0 is Gold for guess (seeded above or create fresh)
-    const user0 = await getUserByUsername("user0");
+    // user0 is Gold for guess (seeded in previous test)
     response = await supertest(app)
       .post("/api/ranking/match/create")
       .send({ auth: auth0, payload: { gameKey: "guess" } });
@@ -200,7 +197,8 @@ describe("joinRankedMatch — division validation", () => {
   });
 });
 
-// postJoinMatch edge cases
+// ─── postJoinMatch edge cases ─────────────────────────────────────────────────
+
 describe("POST /api/ranking/match/:matchId/join — edge cases", () => {
   it("should return 400 on ill-formed request body", async () => {
     response = await supertest(app)
@@ -216,7 +214,7 @@ describe("POST /api/ranking/match/:matchId/join — edge cases", () => {
   });
 });
 
-// postMatchResult — winnerUsername path
+// ─── postMatchResult — winnerUsername path ────────────────────────────────────
 
 describe("POST /api/ranking/match/:matchId/result — winnerUsername", () => {
   it("should record result using winnerUsername instead of winnerId", async () => {
