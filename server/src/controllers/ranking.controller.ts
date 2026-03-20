@@ -12,6 +12,7 @@ import {
   getAllRankingsForUser,
   getLeagueStandings,
   getAllLeaguesForGame,
+  getEligibleMatches,
 } from "../services/ranking.service.ts";
 import { z } from "zod";
 import type { Division } from "../models.ts";
@@ -275,4 +276,21 @@ export const getLeagueStandingsByDivision: RestAPI<
   }
 
   res.send(await getLeagueStandings(gameKey.data, division.data as Division));
+};
+
+export const getEligibleMatchesForPlayer: RestAPI<
+  object,
+  { username: string; gameKey: string }
+> = async (req, res) => {
+  const gameKey = zRankedGameKey.safeParse(req.params.gameKey);
+  if (!gameKey.success) {
+    res.status(400).send({ error: "Invalid game key" });
+    return;
+  }
+  const user = await getUserByUsername(req.params.username);
+  if (!user) {
+    res.status(404).send({ error: "User not found" });
+    return;
+  }
+  res.send(await getEligibleMatches(user.userId, gameKey.data));
 };

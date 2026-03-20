@@ -509,11 +509,14 @@ export async function createRankedMatch(
 
 /**
  * Adds a second player to a waiting ranked match, setting status to "in_progress".
+ * Validates that both players are in the same league division before allowing
+ * the match to start — players may only compete within their own division.
  *
  * @param matchId - The match to join
  * @param userId - The joining player
  * @returns The updated match info
- * @throws If the match is not found, not waiting, or the player is already in it
+ * @throws If the match is not found, not waiting, the player is already in it,
+ *         or the players are in different divisions
  */
 export async function joinRankedMatch(
   matchId: RecordId,
@@ -524,7 +527,19 @@ export async function joinRankedMatch(
   if (match.status !== "waiting") throw new Error(`Match ${matchId} is not open to join`);
   if (match.players.includes(userId)) throw new Error(`Player already in match ${matchId}`);
 
-  await getOrCreateRanking(userId, match.gameKey);
+  // Get or create rankings for both players
+  const creatorRanking = await getOrCreateRanking(match.players[0], match.gameKey);
+  const joinerRanking = await getOrCreateRanking(userId, match.gameKey);
+
+  // Validate that both players are in the same division
+  const creatorDivision = creatorRanking.info.division;
+  const joinerDivision = joinerRanking.info.division;
+  if (creatorDivision !== joinerDivision) {
+    throw new Error(
+      `Division mismatch: you are in ${joinerDivision} but this match requires ${creatorDivision} players`,
+    );
+  }
+
   const updated: RankedMatchRecord = {
     ...match,
     players: [...match.players, userId],
@@ -654,4 +669,40 @@ export async function getMatchHistory(
   return Promise.all(
     matches.map((match, i) => populateMatchInfo(ranking.info.matchHistory[i], match)),
   );
+}
+
+/**
+ * Returns all open ranked matches that a player is eligible to join —
+ * i.e. matches with status "waiting" for the same game and division.
+ * If the player has no ranking yet, they are auto-placed at Silver (DEFAULT_ELO).
+ *
+ * @param userId - The player looking for a match
+ * @param gameKey - The game to find matches for
+ * @returns A list of eligible waiting matches
+ */
+export async function getEligibleMatches(
+  userId: RecordId,
+  gameKey: RankedGameKey,
+): Promise<RankedMatchInfo[]> {
+  const ranking = await getOrCreateRanking(userId, gameKey);
+  const playerDivision = ranking.info.division;
+
+  const keys = await RankedMatchRepo.getAllKeys();
+  const eligible: RankedMatchInfo[] = [];
+
+  for (const key of keys) {
+    const match = await RankedMatchRepo.find(key);
+    if (!match) continue;
+    if (match.status !== "waiting") continue;
+    if (match.gameKey !== gameKey) continue;
+    if (match.players.includes(userId)) continue;
+
+    // Check creator's division matches the joiner's division
+    const creatorRanking = await getOrCreateRanking(match.players[0], gameKey);
+    if (creatorRanking.info.division === playerDivision) {
+      eligible.push(await populateMatchInfo(key, match));
+    }
+  }
+
+  return eligible;
 }
