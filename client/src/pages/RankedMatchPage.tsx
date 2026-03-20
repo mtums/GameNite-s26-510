@@ -1,9 +1,10 @@
 import "./Game.css";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import useAuth from "../hooks/useAuth.ts";
 import { useNavigate, useParams } from "react-router-dom";
 
 interface RankedPlayer {
+  userId: string;
   username: string;
   display: string;
   createdAt: string;
@@ -59,28 +60,6 @@ export default function RankedMatchPage() {
 
     localStorage.setItem("activeRankedMatchId", data.matchId);
   }, []);
-
-  const winnerDisplay = useMemo(() => {
-    if (!match?.winnerId) {
-      return "Unknown";
-    }
-
-    const winnerEntry = Object.entries(match.updatedRatings ?? {}).find(
-      ([playerName]) => playerName === match.winnerId,
-    );
-    if (winnerEntry) {
-      return winnerEntry[0];
-    }
-
-    const eloEntry = Object.entries(match.eloChanges ?? {}).find(
-      ([playerName, change]) => change > 0,
-    );
-    if (eloEntry) {
-      return eloEntry[0];
-    }
-
-    return match.winnerId;
-  }, [match]);
 
   useEffect(() => {
     if (matchId) {
@@ -291,9 +270,9 @@ export default function RankedMatchPage() {
     statusMessage = "Match complete";
   }
 
-  function getPlayerName(username: string) {
-    const player = match?.players.find((p) => p.username === username);
-    return player?.display ?? username;
+  function getPlayerName(id: string) {
+    const player = match?.players.find((p) => p.userId === id);
+    return player?.display ?? id;
   }
 
   return (
@@ -357,7 +336,7 @@ export default function RankedMatchPage() {
               <p>Players:</p>
               <ul>
                 {match.players.map((player) => (
-                  <li key={player.username}>{player.display}</li>
+                  <li key={player.userId}>{player.display}</li>
                 ))}
               </ul>
             </div>
@@ -366,13 +345,13 @@ export default function RankedMatchPage() {
 
         {match?.status === "completed" && (
           <div>
-            <p>Winner: {winnerDisplay}</p>
+            <p>Winner: {match?.winnerId ? getPlayerName(match.winnerId) : "Unknown"}</p>
 
             <p>Elo Changes:</p>
             <ul>
-              {Object.entries(match.eloChanges ?? {}).map(([player, change]) => (
-                <li key={`elo-${player}`}>
-                  {player}: {change > 0 ? `+${change}` : change}
+              {Object.entries(match.eloChanges ?? {}).map(([playerId, change]) => (
+                <li key={playerId}>
+                  {getPlayerName(playerId)}: {change > 0 ? `+${change}` : change}
                 </li>
               ))}
             </ul>

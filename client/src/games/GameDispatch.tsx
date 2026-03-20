@@ -7,6 +7,26 @@ import useLoginContext from "../hooks/useLoginContext.ts";
 import useAuth from "../hooks/useAuth.ts";
 import { useNavigate } from "react-router-dom";
 
+interface RankedPlayer {
+  userId: string;
+  username: string;
+  display: string;
+  createdAt: string;
+}
+
+interface RankedMatch {
+  matchId: string;
+  status: "waiting" | "in_progress" | "completed";
+  players: RankedPlayer[];
+  gameKey: string;
+  winnerId: string | null;
+  eloChanges: Record<string, number>;
+  updatedRatings?: Record<string, number>;
+  createdAt?: string;
+  completedAt?: string | null;
+  gameId?: string;
+}
+
 interface GameDispatchProps {
   userPlayerIndex: number;
   players: SafeUserInfo[];
@@ -96,6 +116,25 @@ export default function GameDispatch({
 
     const submitResult = async () => {
       try {
+        const matchResponse = await fetch(`/api/ranking/match/${matchId}`, {
+          method: "GET",
+          credentials: "include",
+        });
+
+        if (!matchResponse.ok) {
+          throw new Error("Failed to load ranked match.");
+        }
+
+        const matchData = (await matchResponse.json()) as RankedMatch;
+
+        const rankedWinner = matchData.players.find(
+          (player) => player.username === winnerPlayer.username,
+        );
+
+        if (!rankedWinner) {
+          throw new Error("Winner not found in ranked match.");
+        }
+
         const resultResponse = await fetch(`/api/ranking/match/${matchId}/result`, {
           method: "POST",
           headers: {
@@ -105,7 +144,7 @@ export default function GameDispatch({
           body: JSON.stringify({
             auth,
             payload: {
-              winnerUsername: winnerPlayer.username,
+              winnerId: rankedWinner.userId,
             },
           }),
         });
@@ -113,7 +152,6 @@ export default function GameDispatch({
         const resultText = await resultResponse.text();
 
         if (!resultResponse.ok) {
-          // if another client already recorded it, just go back anyway
           if (resultText.includes("already completed")) {
             goBackToRankedMatch();
             return;
@@ -128,13 +166,11 @@ export default function GameDispatch({
       }
     };
 
-    // only the winner submits the result
     if (userPlayerIndex === winnerIndex) {
       void submitResult();
       return;
     }
 
-    // loser just goes back after a short delay so winner has time to record result
     const timeoutId = window.setTimeout(() => {
       goBackToRankedMatch();
     }, 1200);
