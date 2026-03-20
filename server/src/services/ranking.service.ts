@@ -49,7 +49,7 @@ export interface RankingInfo {
 export interface RankedMatchInfo {
   matchId: RecordId;
   gameKey: RankedGameKey;
-  players: SafeUserInfo[];
+  players: RankedPlayerInfo[];
   winnerId: RecordId | null;
   eloChanges: Record<RecordId, number>;
   updatedRatings?: Record<RecordId, number>;
@@ -57,6 +57,10 @@ export interface RankedMatchInfo {
   gameId?: RecordId;
   createdAt: Date;
   completedAt: Date | null;
+}
+
+export interface RankedPlayerInfo extends SafeUserInfo {
+  userId: RecordId;
 }
 
 export interface EloUpdateResult {
@@ -159,7 +163,12 @@ async function populateMatchInfo(
   return {
     matchId,
     gameKey: record.gameKey,
-    players: await Promise.all(record.players.map(populateSafeUserInfo)),
+    players: await Promise.all(
+      record.players.map(async (userId) => ({
+        userId,
+        ...(await populateSafeUserInfo(userId)),
+      })),
+    ),
     winnerId: record.winnerId,
     eloChanges: record.eloChanges,
     updatedRatings: record.updatedRatings,

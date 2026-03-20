@@ -26,10 +26,9 @@ const zCreateMatchPayload = z.object({
   gameKey: zRankedGameKey,
 });
 
-const zRecordResultPayload = z.union([
-  z.object({ winnerId: z.string() }),
-  z.object({ winnerUsername: z.string() }),
-]);
+const zRecordResultPayload = z.object({
+  winnerId: z.string(),
+});
 
 /**
  * POST /api/ranking/match/create
@@ -117,21 +116,12 @@ export const postMatchResult: RestAPI<object, { matchId: string }> = async (req,
     return;
   }
 
-  let winnerId: string;
-
-  if ("winnerId" in body.data.payload) {
-    winnerId = body.data.payload.winnerId;
-  } else {
-    const winner = await getUserByUsername(body.data.payload.winnerUsername);
-    if (!winner) {
-      res.status(404).send({ error: "Winner not found" });
-      return;
-    }
-    winnerId = winner.userId;
-  }
-
   try {
-    const result = await recordMatchResult(req.params.matchId, winnerId, new Date());
+    const result = await recordMatchResult(
+      req.params.matchId,
+      body.data.payload.winnerId,
+      new Date(),
+    );
     res.send(result);
   } catch (err) {
     res.status(400).send({ error: (err as Error).message });
