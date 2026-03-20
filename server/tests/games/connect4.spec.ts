@@ -353,7 +353,7 @@ describe(`Connect 4's describeMove() logic`, () => {
       nextPlayer: 0,
       winner: null,
     };
-    expect(connect4Logic.describeMove(state, newState, 6, 0)).toBe(" dropped at position 6");
+    expect(connect4Logic.describeMove(state, newState, 6, 0)).toBe(" dropped in row 7");
   });
 
   it("Should return a string with a win message for player 0", () => {
