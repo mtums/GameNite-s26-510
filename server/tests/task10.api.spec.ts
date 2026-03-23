@@ -16,44 +16,60 @@ const auth0 = { username: "user0", password: "pwd0000" };
 const auth1 = { username: "user1", password: "pwd1111" };
 const auth2 = { username: "user2", password: "pwd2222" };
 
-// postMatchResult, winnerUsername path (runs before division seeding)
+// postMatchResult — winnerUsername path (run before division seeding)
 
 describe("POST /api/ranking/match/:matchId/result — winnerUsername", () => {
   it("should record result using winnerUsername instead of winnerId", async () => {
+    // Create fresh users to avoid any division contamination from other tests
+    const u = randomUUID().slice(0, 8);
+    const userA = `wua${u}`;
+    const userB = `wub${u}`;
+    await supertest(app).post("/api/user/signup").send({ username: userA, password: "pwd" });
+    await supertest(app).post("/api/user/signup").send({ username: userB, password: "pwd" });
+
     response = await supertest(app)
       .post("/api/ranking/match/create")
-      .send({ auth: auth0, payload: { gameKey: "nim" } });
+      .send({ auth: { username: userA, password: "pwd" }, payload: { gameKey: "nim" } });
     const { matchId } = response.body as { matchId: string };
 
     await supertest(app)
       .post(`/api/ranking/match/${matchId}/join`)
-      .send({ auth: auth1, payload: {} });
+      .send({ auth: { username: userB, password: "pwd" }, payload: {} });
 
     response = await supertest(app)
       .post(`/api/ranking/match/${matchId}/result`)
-      .send({ auth: auth0, payload: { winnerUsername: "user0" } });
+      .send({ auth: { username: userA, password: "pwd" }, payload: { winnerUsername: userA } });
     expect(response.status).toBe(200);
     expect(response.body.winnerEloChange).toBeGreaterThan(0);
   });
 
   it("should return 404 when winnerUsername does not exist", async () => {
+    const u = randomUUID().slice(0, 8);
+    const userA = `wua2${u}`;
+    const userB = `wub2${u}`;
+    await supertest(app).post("/api/user/signup").send({ username: userA, password: "pwd" });
+    await supertest(app).post("/api/user/signup").send({ username: userB, password: "pwd" });
+
     response = await supertest(app)
       .post("/api/ranking/match/create")
-      .send({ auth: auth0, payload: { gameKey: "nim" } });
+      .send({ auth: { username: userA, password: "pwd" }, payload: { gameKey: "nim" } });
     const { matchId } = response.body as { matchId: string };
 
     await supertest(app)
       .post(`/api/ranking/match/${matchId}/join`)
-      .send({ auth: auth1, payload: {} });
+      .send({ auth: { username: userB, password: "pwd" }, payload: {} });
 
     response = await supertest(app)
       .post(`/api/ranking/match/${matchId}/result`)
-      .send({ auth: auth0, payload: { winnerUsername: "nonexistentuser" } });
+      .send({
+        auth: { username: userA, password: "pwd" },
+        payload: { winnerUsername: "nonexistentuser" },
+      });
     expect(response.status).toBe(404);
   });
 });
 
-// GET /api/ranking/match/eligible/:username/:gameKey
+//cGET /api/ranking/match/eligible/:username/:gameKey
 
 describe("GET /api/ranking/match/eligible/:username/:gameKey", () => {
   it("should return 400 for an invalid game key", async () => {
@@ -130,6 +146,7 @@ describe("GET /api/ranking/match/eligible/:username/:gameKey", () => {
 });
 
 // postJoinMatch edge cases
+
 describe("POST /api/ranking/match/:matchId/join — edge cases", () => {
   it("should return 400 on ill-formed request body", async () => {
     response = await supertest(app)
@@ -203,7 +220,8 @@ describe("gameId persistence after join", () => {
     expect(response.body.type).toBe("nim");
   });
 });
-// Division validation (seeds user2, must run after winnerUsername tests)
+
+// Division validation (seeds user2 — must run after winnerUsername tests)
 
 describe("joinRankedMatch — division validation", () => {
   it("should allow join when both players are in the same division (Silver)", async () => {
