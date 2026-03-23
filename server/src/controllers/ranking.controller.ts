@@ -73,7 +73,6 @@ export const postJoinMatch: RestAPI<object, { matchId: string }> = async (req, r
     const match = await joinRankedMatch(req.params.matchId, user.userId);
     // Once both players have joined, create a real GameNite game for them to play
 
-    // add connect4 once merged into main
     if (match.gameKey === "nim" || match.gameKey === "guess" || match.gameKey === "connect4") {
       const creator = await getUserByUsername(match.players[0].username);
       if (creator) {
