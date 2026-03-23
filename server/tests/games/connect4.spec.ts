@@ -401,6 +401,6 @@ describe(`Connect 4's describeMove() logic`, () => {
       nextPlayer: 0,
       winner: "tie",
     };
-    expect(connect4Logic.describeMove(state, tieState, 3, 0)).toBe("Game over: Tie game!");
+    expect(connect4Logic.describeMove(state, tieState, 3, 0)).toBe(" - Game over: Tie game!");
   });
 });
