@@ -171,9 +171,9 @@ async function populateMatchInfo(
     ),
     winnerId: record.winnerId,
     eloChanges: record.eloChanges,
-    updatedRatings: record.updatedRatings as Record<string, number> | undefined,
+    updatedRatings: record.updatedRatings,
     status: record.status,
-    gameId: record.gameId as string | undefined,
+    gameId: record.gameId,
     createdAt: new Date(record.createdAt),
     completedAt: record.completedAt ? new Date(record.completedAt) : null,
   };
