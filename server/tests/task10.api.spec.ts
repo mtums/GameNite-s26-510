@@ -140,44 +140,33 @@ describe("joinRankedMatch — division validation", () => {
   });
 
   it("should throw division mismatch error directly via service", async () => {
+    // Use real users seeded into different divisions via the RankingRepo directly,
+    // then create a match via HTTP (which sets up the creator's ranking correctly)
+    // and verify the division check fires when the joiner is in a different division
     const { seasonId } = await getActiveSeason();
+    const user2 = await getUserByUsername("user2");
 
-    // Seed user0 into Gold for guess
-    const goldLeagueId = await getOrCreateLeague("guess", seasonId, "Gold");
-    const user0 = await getUserByUsername("user0");
+    // Seed user2 into Bronze for nim
+    const bronzeLeagueId = await getOrCreateLeague("nim", seasonId, "Bronze");
     await RankingRepo.add({
-      userId: user0!.userId,
-      gameKey: "guess",
-      eloRating: 1300,
-      wins: 10,
-      losses: 2,
-      leagueId: goldLeagueId,
+      userId: user2!.userId,
+      gameKey: "nim",
+      eloRating: 500,
+      wins: 0,
+      losses: 0,
+      leagueId: bronzeLeagueId,
       seasonId,
       matchHistory: [],
     });
 
-    // Seed user1 into Silver for guess
-    const silverLeagueId = await getOrCreateLeague("guess", seasonId, "Silver");
-    const user1 = await getUserByUsername("user1");
-    await RankingRepo.add({
-      userId: user1!.userId,
-      gameKey: "guess",
-      eloRating: 1050,
-      wins: 3,
-      losses: 5,
-      leagueId: silverLeagueId,
-      seasonId,
-      matchHistory: [],
-    });
-
-    // user0 (Gold) creates a match
+    // user0 creates a nim match (Silver)
     response = await supertest(app)
       .post("/api/ranking/match/create")
-      .send({ auth: auth0, payload: { gameKey: "guess" } });
+      .send({ auth: auth0, payload: { gameKey: "nim" } });
     const { matchId } = response.body as { matchId: string };
 
-    // user1 (Silver) tries to join — should throw via service
-    await expect(joinRankedMatch(matchId, user1!.userId)).rejects.toThrow(/division mismatch/i);
+    // user2 (Bronze) tries to join via service, should throw division mismatch
+    await expect(joinRankedMatch(matchId, user2!.userId)).rejects.toThrow(/division mismatch/i);
   });
 
   it("eligible endpoint should not show cross-division matches", async () => {
@@ -198,7 +187,6 @@ describe("joinRankedMatch — division validation", () => {
 });
 
 // postJoinMatch edge cases
-
 describe("POST /api/ranking/match/:matchId/join — edge cases", () => {
   it("should return 400 on ill-formed request body", async () => {
     response = await supertest(app)
