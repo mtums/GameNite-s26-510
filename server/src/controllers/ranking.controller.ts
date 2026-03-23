@@ -12,6 +12,7 @@ import {
   getAllRankingsForUser,
   getLeagueStandings,
   getAllLeaguesForGame,
+  getEligibleMatches,
 } from "../services/ranking.service.ts";
 import { z } from "zod";
 import type { Division } from "../models.ts";
@@ -265,4 +266,32 @@ export const getLeagueStandingsByDivision: RestAPI<
   }
 
   res.send(await getLeagueStandings(gameKey.data, division.data as Division));
+};
+
+/**
+ * GET /api/ranking/match/eligible/:username/:gameKey
+ * Returns all open ranked matches that the given player is eligible to join —
+ * i.e. waiting matches in the same game and division as the player.
+ * If the player has no ranking yet, they are auto-placed at Silver (1000 Elo).
+ *
+ * @param username - The username of the player looking for a match
+ * @param gameKey - The game to find eligible matches for
+ * @returns A list of waiting RankedMatchInfo objects the player can join,
+ *          or an empty array if none exist
+ */
+export const getEligibleMatchesForPlayer: RestAPI<
+  object,
+  { username: string; gameKey: string }
+> = async (req, res) => {
+  const gameKey = zRankedGameKey.safeParse(req.params.gameKey);
+  if (!gameKey.success) {
+    res.status(400).send({ error: "Invalid game key" });
+    return;
+  }
+  const user = await getUserByUsername(req.params.username);
+  if (!user) {
+    res.status(404).send({ error: "User not found" });
+    return;
+  }
+  res.send(await getEligibleMatches(user.userId, gameKey.data));
 };
