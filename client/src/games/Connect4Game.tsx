@@ -11,6 +11,7 @@ export default function Connect4Game({
 }: GameProps<Connect4View, Connect4Move>): JSX.Element {
   const disabled = userPlayerIndex !== view.nextPlayer;
   const gameOver = view.winner !== null;
+  const isRanked = localStorage.getItem("activeRankedMatchId") !== null;
 
   function handleColumnClick(colIndex: number) {
     if (disabled || gameOver) return;
@@ -47,11 +48,16 @@ export default function Connect4Game({
           {view.winner !== null && (
             <div>
               <h3>
-                {view.winner === "tie"
-                  ? "It's a tie!"
-                  : view.winner === userPlayerIndex
-                    ? "You win!"
-                    : `${players[view.winner as number].display} wins!`}
+                {view.winner === "tie" ? (
+                  <>
+                    It's a tie!
+                    {isRanked && <span> — No Elo changes.</span>}
+                  </>
+                ) : view.winner === userPlayerIndex ? (
+                  "You win!"
+                ) : (
+                  `${players[view.winner as number].display} wins!`
+                )}
               </h3>
             </div>
           )}

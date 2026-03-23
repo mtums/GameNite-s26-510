@@ -1,14 +1,27 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import useLoginContext from "../hooks/useLoginContext";
 import useTimeSince from "../hooks/useTimeSince";
 import useEditProfileForm from "../hooks/useEditProfileForm";
+import { gameNames } from "../util/consts";
 
 export default function UpdateProfile() {
+  const [rankings, setRankings] = useState<
+    { gameKey: string; eloRating: number; division: string }[]
+  >([]);
   const { user } = useLoginContext();
   const timeSince = useTimeSince();
   const [showPass, setShowPass] = useState(false);
   const { display, setDisplay, password, setPassword, confirm, setConfirm, err, handleSubmit } =
     useEditProfileForm();
+
+  useEffect(() => {
+    fetch(`/api/ranking/player/${user.username}`)
+      .then((r) => r.json())
+      .then((data) =>
+        setRankings(data as { gameKey: string; eloRating: number; division: string }[]),
+      )
+      .catch(() => {});
+  }, [user.username]);
 
   return (
     <form className="content spacedSection" onSubmit={handleSubmit}>
@@ -18,6 +31,18 @@ export default function UpdateProfile() {
         <ul>
           <li>Username: {user.username}</li>
           <li>Account created {timeSince(user.createdAt)}</li>
+        </ul>
+      </div>
+      <hr />
+      <div className="spacedSection">
+        <h3>Ranked Stats</h3>
+        <ul>
+          {rankings.map((r) => (
+            <li key={r.gameKey}>
+              Elo Rating for {gameNames[r.gameKey as keyof typeof gameNames] ?? r.gameKey}:{" "}
+              {r.eloRating} ({r.division})
+            </li>
+          ))}
         </ul>
       </div>
       <hr />

@@ -2,6 +2,7 @@ import type { SafeUserInfo } from "@gamenite/shared";
 import { useEffect, useState } from "react";
 import useTimeSince from "../hooks/useTimeSince";
 import { getUserById } from "../services/userService";
+import { gameNames } from "../util/consts";
 
 interface ViewProfileProps {
   username: string;
@@ -11,6 +12,9 @@ export default function ViewProfile({ username }: ViewProfileProps) {
     { type: "waiting" } | { type: "error"; msg: string } | { type: "profile"; user: SafeUserInfo }
   >({ type: "waiting" });
   const timeSince = useTimeSince();
+  const [rankings, setRankings] = useState<
+    { gameKey: string; eloRating: number; division: string }[]
+  >([]);
 
   useEffect(() => {
     let cancel = false;
@@ -34,6 +38,15 @@ export default function ViewProfile({ username }: ViewProfileProps) {
     };
   }, [username]);
 
+  useEffect(() => {
+    fetch(`/api/ranking/player/${username}`)
+      .then((r) => r.json())
+      .then((data) =>
+        setRankings(data as { gameKey: string; eloRating: number; division: string }[]),
+      )
+      .catch(() => {});
+  }, [username]);
+
   switch (componentState.type) {
     case "error":
       return <div style={{ color: "#f00" }}>{componentState.msg}</div>;
@@ -48,6 +61,19 @@ export default function ViewProfile({ username }: ViewProfileProps) {
               <li>Username: {componentState.user.username}</li>
               <li>Account created {timeSince(componentState.user.createdAt)}</li>
             </ul>
+            <hr />
+            <div className="spacedSection">
+              <h3>Ranked Stats</h3>
+              <ul>
+                {rankings.map((r) => (
+                  <li key={r.gameKey}>
+                    Elo Rating for {gameNames[r.gameKey as keyof typeof gameNames] ?? r.gameKey}:{" "}
+                    {r.eloRating} ({r.division})
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <hr />
           </div>
         </>
       );
