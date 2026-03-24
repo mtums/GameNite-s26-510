@@ -237,10 +237,29 @@ export default function useRankedGameEnd({
         return bestIndex;
       }
 
+      if (view.type === "connect4") {
+        if (view.view.winner === null) {
+          return -1; // Game not over yet
+        }
+
+        if (view.view.winner === "tie") {
+          return -2; // Value for tie
+        }
+
+        if (typeof view.view.winner === "number") {
+          return view.view.winner;
+        }
+      }
+
       return -1;
     }
 
     const winnerIndex = getWinnerIndex();
+    // Special case for ties in connect 4. For ties users stay on the game screen
+    if (winnerIndex === -2) {
+      return;
+    }
+
     if (winnerIndex < 0) {
       return;
     }

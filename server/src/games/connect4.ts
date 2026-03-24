@@ -108,17 +108,14 @@ export const connect4Logic: GameLogic<Connect4State, Connect4View> = {
   describeMove: (_prevState, newState, payload) => {
     const move = zConnect4Move.parse(payload);
     if (newState.winner === "tie") {
-      return `Game over: Tie game!`;
+      return ` - Game over: Tie game!`;
     }
     if (newState.winner === 0) {
-      //will need to add player's name in the future
-      return ` Wins!`;
+      return ` dropped in column ${move + 1} and won!`;
     } else if (newState.winner === 1) {
-      //will need to add player's name in the future
-      return ` Wins!`;
+      return ` dropped in column ${move + 1} and won!`;
     }
-    //will need to add player's name in the future
-    return ` dropped at position ${move}`;
+    return ` dropped in column ${move + 1}`;
   },
 };
 
