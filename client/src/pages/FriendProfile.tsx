@@ -7,7 +7,6 @@ import FriendRankedStats from "../components/FriendRankedStats";
 import FriendMatchHistory from "../components/FriendMatchHistory";
 import { getMockFriendStats, getMockMatchHistory } from "../services/friendService";
 import type { FriendStats, MatchRecord } from "../services/friendService";
-import "../components/FriendProfile.css";
 
 export default function FriendProfile() {
   const { username } = useParams<{ username: string }>();
@@ -17,15 +16,12 @@ export default function FriendProfile() {
   const [stats, setStats] = useState<FriendStats | null>(null);
   const [matchHistory, setMatchHistory] = useState<MatchRecord[]>([]);
   const [isFriend, setIsFriend] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const isOwnProfile = username === user.username;
 
   useEffect(() => {
     if (!username) return;
-    setLoading(true);
-    setError(null);
 
     getUserById(username)
       .then((res) => {
@@ -38,8 +34,7 @@ export default function FriendProfile() {
         setMatchHistory(getMockMatchHistory(username));
         setIsFriend(false);
       })
-      .catch(() => setError("Could not load profile."))
-      .finally(() => setLoading(false));
+      .catch(() => setError("Could not load profile."));
   }, [username]);
 
   if (isOwnProfile) {
@@ -53,7 +48,6 @@ export default function FriendProfile() {
     );
   }
 
-  if (loading) return <div className="content spacedSection">Loading...</div>;
   if (error || !friendUser)
     return <div className="content spacedSection">{error ?? "User not found."}</div>;
 

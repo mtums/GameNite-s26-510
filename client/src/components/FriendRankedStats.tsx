@@ -4,7 +4,7 @@ interface FriendRankedStatsProps {
   stats: FriendStats;
 }
 
-const TIER_LABELS: Record<string, string> = {
+const tierLabels: Record<string, string> = {
   bronze: "Bronze",
   silver: "Silver",
   gold: "Gold",
@@ -29,7 +29,7 @@ export default function FriendRankedStats({ stats }: FriendRankedStatsProps) {
         </div>
         <div className="statCard">
           <span className={`statValue tierLabel tierLabel--${stats.tier}`}>
-            {TIER_LABELS[stats.tier] ?? stats.tier}
+            {tierLabels[stats.tier] ?? stats.tier}
           </span>
           <span className="statLabel">Tier</span>
         </div>

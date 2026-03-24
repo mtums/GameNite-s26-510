@@ -21,6 +21,7 @@ import NewThread from "./pages/NewThread.tsx";
 import TimeContextKeeper from "./components/UpdatingTimeContext.tsx";
 import RankedMatchPage from "./pages/RankedMatchPage.tsx";
 import FriendProfile from "./pages/FriendProfile";
+import FriendsPage from "./pages/FriendsPage";
 
 /** If `true`, all incoming socket messages will be logged */
 const DEBUG_SOCKETS = false;
@@ -91,6 +92,7 @@ export default function App() {
             <Route path="/rankedmatch/:matchId" element={<RankedMatchPage />} />
             <Route path="/profile/:username" element={<Profile />} />
             <Route path="/friends/:username" element={<FriendProfile />} />
+            <Route path="/friends" element={<FriendsPage />} />
             <Route path="/*" element={<NoSuchRoute />} />
           </Route>
         </Routes>

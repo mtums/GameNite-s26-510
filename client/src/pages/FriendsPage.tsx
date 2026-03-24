@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import useFriends from "../hooks/useFriends.ts";
-import "./FriendProfile.css";
+import "../components/FriendProfile.css";
 
 /**
  * FriendsPage shows the current user's friends list, incoming friend requests,
