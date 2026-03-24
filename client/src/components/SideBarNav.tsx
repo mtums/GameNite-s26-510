@@ -41,6 +41,9 @@ export default function SideBarNav() {
       <NavLink to="/rankedmatch" className={navClass}>
         Ranked Match
       </NavLink>
+      <NavLink to={`/friends/${username}`} className={navClass}>
+        Friends
+      </NavLink>
     </div>
   );
 }
