@@ -353,7 +353,7 @@ describe(`Connect 4's describeMove() logic`, () => {
       nextPlayer: 0,
       winner: null,
     };
-    expect(connect4Logic.describeMove(state, newState, 6, 0)).toBe(" dropped in row 7");
+    expect(connect4Logic.describeMove(state, newState, 6, 0)).toBe(" dropped in column 7");
   });
 
   it("Should return a string with a win message for player 0", () => {
@@ -369,7 +369,7 @@ describe(`Connect 4's describeMove() logic`, () => {
       nextPlayer: 1,
       winner: 0,
     };
-    expect(connect4Logic.describeMove(state, winState, 3, 0)).toBe(" Wins!");
+    expect(connect4Logic.describeMove(state, winState, 3, 0)).toBe(" dropped in column 4 and won!");
   });
 
   it("Should return a string with a win message for player 1", () => {
@@ -385,7 +385,9 @@ describe(`Connect 4's describeMove() logic`, () => {
       nextPlayer: 0,
       winner: 1,
     };
-    expect(connect4Logic.describeMove(state, winState2, 3, 1)).toBe(" Wins!");
+    expect(connect4Logic.describeMove(state, winState2, 3, 1)).toBe(
+      " dropped in column 4 and won!",
+    );
   });
 
   it("Should return a string with a tie message", () => {

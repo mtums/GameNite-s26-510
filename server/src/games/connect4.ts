@@ -111,11 +111,11 @@ export const connect4Logic: GameLogic<Connect4State, Connect4View> = {
       return ` - Game over: Tie game!`;
     }
     if (newState.winner === 0) {
-      return ` Wins!`;
+      return ` dropped in column ${move + 1} and won!`;
     } else if (newState.winner === 1) {
-      return ` Wins!`;
+      return ` dropped in column ${move + 1} and won!`;
     }
-    return ` dropped in row ${move + 1}`;
+    return ` dropped in column ${move + 1}`;
   },
 };
 
