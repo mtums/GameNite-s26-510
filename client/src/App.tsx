@@ -21,6 +21,8 @@ import NewThread from "./pages/NewThread.tsx";
 import TimeContextKeeper from "./components/UpdatingTimeContext.tsx";
 import RankedMatchPage from "./pages/RankedMatchPage.tsx";
 import LeaderBoard from "./pages/LeaderBoard.tsx";
+import FriendProfile from "./pages/FriendProfile";
+import FriendsPage from "./pages/FriendsPage";
 
 /** If `true`, all incoming socket messages will be logged */
 const DEBUG_SOCKETS = false;
@@ -46,12 +48,29 @@ function NoSuchRoute() {
 }
 
 export default function App() {
-  const [auth, setAuth] = useState<AuthContext | null>(null);
+  const [auth, setAuth] = useState<AuthContext | null>(() => {
+    try {
+      const stored = sessionStorage.getItem("auth");
+      return stored ? (JSON.parse(stored) as AuthContext) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const handleSetAuth = (newAuth: AuthContext | null) => {
+    if (newAuth) {
+      sessionStorage.setItem("auth", JSON.stringify(newAuth));
+    } else {
+      sessionStorage.removeItem("auth");
+    }
+    setAuth(newAuth);
+  };
+
   return (
     socket && (
       <BrowserRouter>
         <Routes>
-          <Route path="/login" element={<Login setAuth={(auth) => setAuth(auth)} />} />
+          <Route path="/login" element={<Login setAuth={handleSetAuth} />} />
           <Route
             element={
               <LoggedInRoute auth={auth} socket={socket}>
@@ -74,6 +93,8 @@ export default function App() {
             <Route path="/rankedmatch/:matchId" element={<RankedMatchPage />} />
             <Route path="/leaderboard" element={<LeaderBoard />} />
             <Route path="/profile/:username" element={<Profile />} />
+            <Route path="/friends/:username" element={<FriendProfile />} />
+            <Route path="/friends" element={<FriendsPage />} />
             <Route path="/*" element={<NoSuchRoute />} />
           </Route>
         </Routes>

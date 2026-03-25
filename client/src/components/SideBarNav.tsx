@@ -43,6 +43,8 @@ export default function SideBarNav() {
       </NavLink>
       <NavLink to="/leaderboard" className={navClass}>
         Leader Board{" "}
+      <NavLink to={`/friends/${username}`} className={navClass}>
+        Friends
       </NavLink>
     </div>
   );
