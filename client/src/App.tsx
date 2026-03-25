@@ -20,6 +20,7 @@ import fallback from "./fallback.tsx";
 import NewThread from "./pages/NewThread.tsx";
 import TimeContextKeeper from "./components/UpdatingTimeContext.tsx";
 import RankedMatchPage from "./pages/RankedMatchPage.tsx";
+import LeaderBoard from "./pages/LeaderBoard.tsx";
 import FriendProfile from "./pages/FriendProfile";
 import FriendsPage from "./pages/FriendsPage";
 
@@ -90,6 +91,7 @@ export default function App() {
             <Route path="/game/:gameId" element={<Game />} />
             <Route path="/rankedmatch" element={<RankedMatchPage />} />
             <Route path="/rankedmatch/:matchId" element={<RankedMatchPage />} />
+            <Route path="/leaderboard" element={<LeaderBoard />} />
             <Route path="/profile/:username" element={<Profile />} />
             <Route path="/friends/:username" element={<FriendProfile />} />
             <Route path="/friends" element={<FriendsPage />} />
