@@ -20,6 +20,7 @@ import fallback from "./fallback.tsx";
 import NewThread from "./pages/NewThread.tsx";
 import TimeContextKeeper from "./components/UpdatingTimeContext.tsx";
 import RankedMatchPage from "./pages/RankedMatchPage.tsx";
+import LeaderBoard from "./pages/LeaderBoard.tsx";
 
 /** If `true`, all incoming socket messages will be logged */
 const DEBUG_SOCKETS = false;
@@ -71,6 +72,7 @@ export default function App() {
             <Route path="/game/:gameId" element={<Game />} />
             <Route path="/rankedmatch" element={<RankedMatchPage />} />
             <Route path="/rankedmatch/:matchId" element={<RankedMatchPage />} />
+            <Route path="/leaderboard" element={<LeaderBoard />} />
             <Route path="/profile/:username" element={<Profile />} />
             <Route path="/*" element={<NoSuchRoute />} />
           </Route>
