@@ -42,7 +42,8 @@ export default function SideBarNav() {
         Ranked Match
       </NavLink>
       <NavLink to="/leaderboard" className={navClass}>
-        Leader Board{" "}
+        Leader Board
+      </NavLink>
       <NavLink to={`/friends/${username}`} className={navClass}>
         Friends
       </NavLink>
