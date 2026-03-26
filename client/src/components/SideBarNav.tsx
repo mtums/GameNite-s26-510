@@ -46,7 +46,7 @@ export default function SideBarNav() {
       <NavLink to="/leaderboard" className={navClass}>
         Leader Board
       </NavLink>
-      <NavLink to={`/friends/${username}`} className={navClass}>
+      <NavLink to={`/friends/`} className={navClass}>
         Friends
         {incoming.length > 0 && (
           <span
