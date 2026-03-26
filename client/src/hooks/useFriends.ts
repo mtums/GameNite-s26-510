@@ -16,10 +16,8 @@ export interface FriendRequest {
 
 /**
  * Manages the current user's friends list and friend requests.
- * Friend API calls are stubbed and ready for Task 14 backend integration.
- *
- * Once backend is merged, replace the stub implementations below
- * with real fetch calls to the friend endpoints.
+ * Polls every 5 seconds so the UI stays in sync without requiring
+ * a page navigation to pick up new requests or accepted friendships.
  */
 export default function useFriends() {
   const auth = useAuth();
@@ -28,7 +26,6 @@ export default function useFriends() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
 
-  // Stub: replace with GET /api/friends when feature 14 merges
   const fetchFriends = useCallback(async () => {
     setLoading(true);
     setErr("");
@@ -40,17 +37,15 @@ export default function useFriends() {
       const data = (await res.json()) as FriendInfo[];
       setFriends(data);
     } catch {
-      // Stub: silently fail until backend exists
       setFriends([]);
     } finally {
       setLoading(false);
     }
   }, [auth.username]);
 
-  // Stub: replace with GET /api/friends/requests/incoming
   const fetchIncoming = useCallback(async () => {
     try {
-      const res = await fetch(`/api/friends/requests/incoming`, {
+      const res = await fetch(`/api/friends/${auth.username}/requests/incoming`, {
         credentials: "include",
       });
       if (!res.ok) return;
@@ -59,9 +54,8 @@ export default function useFriends() {
     } catch {
       setIncoming([]);
     }
-  }, []);
+  }, [auth.username]);
 
-  // Stub: replace with POST /api/friends/request
   const sendFriendRequest = useCallback(
     async (toUsername: string): Promise<{ success: boolean; message: string }> => {
       try {
@@ -71,19 +65,21 @@ export default function useFriends() {
           credentials: "include",
           body: JSON.stringify({ auth, payload: { toUsername } }),
         });
-        if (!res.ok) throw new Error("Failed to send friend request");
+        if (!res.ok) {
+          const body = (await res.json()) as { error: string };
+          throw new Error(body.error);
+        }
         return { success: true, message: "Friend request sent!" };
-      } catch {
+      } catch (e) {
         return {
           success: false,
-          message: "Friend requests not available yet — backend coming soon!",
+          message: e instanceof Error ? e.message : "Could not send friend request",
         };
       }
     },
     [auth],
   );
 
-  // Stub: replace with POST /api/friends/request/:id/respond
   const respondToRequest = useCallback(
     async (requestId: string, accept: boolean): Promise<void> => {
       try {
@@ -93,6 +89,7 @@ export default function useFriends() {
           credentials: "include",
           body: JSON.stringify({ auth, payload: { accept } }),
         });
+        // Immediately refresh both lists after responding
         await fetchIncoming();
         await fetchFriends();
       } catch {
@@ -102,14 +99,14 @@ export default function useFriends() {
     [auth, fetchFriends, fetchIncoming],
   );
 
-  // Stub: replace with DELETE /api/friends/:username
   const removeFriend = useCallback(
     async (friendUsername: string): Promise<void> => {
       try {
         await fetch(`/api/friends/${friendUsername}`, {
           method: "DELETE",
+          headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ auth }),
+          body: JSON.stringify({ auth, payload: {} }),
         });
         setFriends((prev) => prev.filter((f) => f.username !== friendUsername));
       } catch {
@@ -119,9 +116,20 @@ export default function useFriends() {
     [auth],
   );
 
+  // Initial fetch
   useEffect(() => {
     void fetchFriends();
     void fetchIncoming();
+  }, [fetchFriends, fetchIncoming]);
+
+  // Poll every 5 seconds so new requests and accepted friendships
+  // appear without requiring the user to navigate away and back
+  useEffect(() => {
+    const interval = setInterval(() => {
+      void fetchFriends();
+      void fetchIncoming();
+    }, 5000);
+    return () => clearInterval(interval);
   }, [fetchFriends, fetchIncoming]);
 
   return {

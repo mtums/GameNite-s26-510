@@ -10,6 +10,7 @@ import * as user from "./controllers/user.controller.ts";
 import * as thread from "./controllers/thread.controller.ts";
 import { type GameServer } from "./types.ts";
 import * as ranking from "./controllers/ranking.controller.ts";
+import * as friend from "./controllers/friend.controller.ts";
 
 export const app = express();
 export const httpServer = http.createServer(app);
@@ -66,6 +67,19 @@ app.use(
         // Leagues
         .get("/leagues/:gameKey", ranking.getLeaguesByGame)
         .get("/leagues/:gameKey/:division", ranking.getLeagueStandingsByDivision),
+    )
+    .use(
+      "/friends",
+      express
+        .Router()
+        // Static paths before :username wildcard to avoid shadowing
+        .post("/request", friend.postSendRequest)
+        .post("/request/:requestId/respond", friend.postRespondToRequest)
+        // Per-user routes — incoming requests before friends list
+        // so /friends/:username/requests/incoming is not shadowed by /friends/:username
+        .get("/:username/requests/incoming", friend.getIncoming)
+        .get("/:username", friend.getFriendsList)
+        .delete("/:username", friend.deleteFriend),
     ),
 );
 
