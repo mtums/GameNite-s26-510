@@ -16,6 +16,8 @@ export interface FriendRequest {
 
 /**
  * Manages the current user's friends list and friend requests.
+ * Polls every 5 seconds so the UI stays in sync without requiring
+ * a page navigation to pick up new requests or accepted friendships.
  */
 export default function useFriends() {
   const auth = useAuth();
@@ -43,7 +45,6 @@ export default function useFriends() {
 
   const fetchIncoming = useCallback(async () => {
     try {
-      // Pass username in URL so the server knows whose requests to return
       const res = await fetch(`/api/friends/${auth.username}/requests/incoming`, {
         credentials: "include",
       });
@@ -88,6 +89,7 @@ export default function useFriends() {
           credentials: "include",
           body: JSON.stringify({ auth, payload: { accept } }),
         });
+        // Immediately refresh both lists after responding
         await fetchIncoming();
         await fetchFriends();
       } catch {
@@ -114,9 +116,20 @@ export default function useFriends() {
     [auth],
   );
 
+  // Initial fetch
   useEffect(() => {
     void fetchFriends();
     void fetchIncoming();
+  }, [fetchFriends, fetchIncoming]);
+
+  // Poll every 5 seconds so new requests and accepted friendships
+  // appear without requiring the user to navigate away and back
+  useEffect(() => {
+    const interval = setInterval(() => {
+      void fetchFriends();
+      void fetchIncoming();
+    }, 5000);
+    return () => clearInterval(interval);
   }, [fetchFriends, fetchIncoming]);
 
   return {

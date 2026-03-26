@@ -21,7 +21,7 @@ export default function FriendProfile() {
   const [requestMsg, setRequestMsg] = useState("");
 
   const isOwnProfile = username === user.username;
-  // Derive friend status from the live friends list rather than local toggle state
+  // Derive friend status from the live friends list
   const isFriend = friends.some((f) => f.username === username);
 
   useEffect(() => {
@@ -34,17 +34,21 @@ export default function FriendProfile() {
           return;
         }
         setFriendUser(res);
-        // Fetch real ranked stats and match history in parallel
-        return Promise.all([getFriendStats(username), getFriendMatchHistory(username)]);
-      })
-      .then((results) => {
-        if (!results) return;
-        const [fetchedStats, fetchedHistory] = results;
-        if (fetchedStats) setStats(fetchedStats);
-        setMatchHistory(fetchedHistory);
       })
       .catch(() => setError("Could not load profile."));
   }, [username]);
+
+  // Only fetch ranked stats and match history if the viewer is friends with this user
+  useEffect(() => {
+    if (!username || !isFriend) return;
+
+    void Promise.all([getFriendStats(username), getFriendMatchHistory(username)]).then(
+      ([fetchedStats, fetchedHistory]) => {
+        if (fetchedStats) setStats(fetchedStats);
+        setMatchHistory(fetchedHistory);
+      },
+    );
+  }, [username, isFriend]);
 
   const handleToggleFriend = async () => {
     if (!username) return;
@@ -77,6 +81,11 @@ export default function FriendProfile() {
         <div>
           <h2>{friendUser.display}</h2>
           <span className="smallAndGray">@{friendUser.username}</span>
+          {!isFriend && (
+            <p className="smallAndGray" style={{ marginTop: "0.25rem" }}>
+              Member since {new Date(friendUser.createdAt).toLocaleDateString()}
+            </p>
+          )}
         </div>
         <div>
           <button
@@ -89,8 +98,14 @@ export default function FriendProfile() {
         </div>
       </div>
 
-      {stats && <FriendRankedStats stats={stats} />}
-      <FriendMatchHistory matches={matchHistory} currentUsername={user.username} />
+      {/* Full ranked stats and match history only visible to friends */}
+      {isFriend && stats && <FriendRankedStats stats={stats} />}
+      {isFriend && <FriendMatchHistory matches={matchHistory} currentUsername={user.username} />}
+      {!isFriend && (
+        <p className="smallAndGray">
+          Add this player as a friend to see their ranked stats and match history.
+        </p>
+      )}
     </div>
   );
 }
