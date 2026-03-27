@@ -3,13 +3,17 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 import useRankedMatch from "../hooks/useRankedMatch.ts";
 import { gameNames } from "../util/consts.ts";
+import UserLink from "../components/UserLink.tsx";
+import type { SafeUserInfo } from "@gamenite/shared";
+import useTimeSince from "../hooks/useTimeSince.ts";
 
 export default function RankedMatchPage() {
   const { matchId } = useParams();
-  const { match, err, setErr, createMatch, joinMatch } = useRankedMatch(matchId);
+  const { match, err, setErr, createMatch, joinMatch, loadEligibleMatches, eligibleMatches } =
+    useRankedMatch(matchId);
 
   const [gameMode, setGameMode] = useState("");
-  const [joinMatchId, setJoinMatchId] = useState("");
+  const timeSince = useTimeSince();
 
   let statusMessage = "Not joined yet";
 
@@ -47,7 +51,7 @@ export default function RankedMatchPage() {
               </select>
             </div>
             {err && <p className="error-message">{err}</p>}
-            <div>
+            <div style={{ display: "flex", flexDirection: "row", gap: "0.5rem" }}>
               <button
                 className="primary narrow"
                 onClick={() => {
@@ -60,33 +64,21 @@ export default function RankedMatchPage() {
               >
                 Create New Match
               </button>
-            </div>
-
-            <hr />
-
-            <div style={{ display: "flex", flexDirection: "row", gap: "0.5rem" }}>
-              <input
-                type="text"
-                value={joinMatchId}
-                placeholder="Enter match ID"
-                onChange={(e) => {
-                  setJoinMatchId(e.target.value);
-                  if (err) setErr("");
-                }}
-              />
               <button
                 className="primary narrow"
                 onClick={() => {
-                  if (!joinMatchId) {
-                    setErr("Please enter a match ID.");
+                  if (!gameMode) {
+                    setErr("Please select a game mode.");
                     return;
                   }
-                  void joinMatch(joinMatchId);
+                  void loadEligibleMatches(gameMode);
                 }}
               >
-                Join Existing Match
+                Load Joinable Matches
               </button>
             </div>
+
+            <hr />
           </div>
         )}
 
@@ -95,8 +87,8 @@ export default function RankedMatchPage() {
 
           {match && (
             <>
-              <p>Match ID: {match.matchId}</p>
               <p>Game Mode: {match.gameKey}</p>
+              <p>Match ID: {match.matchId}</p>
               <p>Players Joined: {match.players.length}</p>
               <div>
                 <p>Players:</p>
@@ -108,6 +100,50 @@ export default function RankedMatchPage() {
               </div>
             </>
           )}
+          <h3
+            style={{
+              marginTop: "2rem",
+              gap: "0.5rem",
+            }}
+          >
+            Joinable Matches:
+          </h3>
+          {eligibleMatches?.map((match) => {
+            const convertedPlayer: SafeUserInfo = {
+              username: match.players[0].username,
+              display: match.players[0].display,
+              createdAt: new Date(match.players[0].createdAt),
+            };
+
+            return (
+              <div
+                className="gameSummary"
+                role="listitem"
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  cursor: "pointer",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                  }}
+                >
+                  <div className="stats" onClick={() => joinMatch(match.matchId)}>
+                    {match.status}
+                    {match.status !== "completed" && `, 2 players`}
+                  </div>
+                  <p>match id: {match.matchId}</p>
+                </div>
+
+                <div className="lastActivity">
+                  <UserLink user={convertedPlayer} capitalize /> created{" "}
+                  {timeSince(convertedPlayer.createdAt)}
+                </div>
+              </div>
+            );
+          })}
 
           {match?.status === "completed" && (
             <strong>
