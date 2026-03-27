@@ -531,7 +531,7 @@ describe("GET /api/ranking/match/challenges/:username", () => {
       expect(response.status).toBe(200);
     });
 
-    it("should reject a non-invited payer from joining a friend challnege", async () => {
+    it("should reject a non-invited player from joining a friend challenge", async () => {
       response = await supertest(app)
         .post("/api/ranking/match/create")
         .send({ auth: auth0, payload: { gameKey: "nim", challengedUsername: "user1" } });
