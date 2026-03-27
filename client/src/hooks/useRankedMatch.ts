@@ -44,6 +44,7 @@ interface RankedMatch {
 export default function useRankedMatch(matchId?: string) {
   const [match, setMatch] = useState<RankedMatch | null>(null);
   const [err, setErr] = useState("");
+  const [eligibleMatches, setEligibleMatches] = useState<RankedMatch[] | null>(null);
   const auth = useAuth();
   const navigate = useNavigate();
 
@@ -242,6 +243,35 @@ export default function useRankedMatch(matchId?: string) {
   );
 
   /**
+   * Fetches all ranked matches the current user is eligible to join
+   * for a given game and stores them in state.
+   *
+   * @param gameKey - The selected game key.
+   */
+  const loadEligibleMatches = useCallback(
+    async (gameKey: string) => {
+      try {
+        setErr("");
+
+        const response = await fetch(`/api/ranking/match/eligible/${auth.username}/${gameKey}`, {
+          method: "GET",
+          credentials: "include",
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to load eligible matches.");
+        }
+
+        const data = (await response.json()) as RankedMatch[];
+        setEligibleMatches(data);
+      } catch (error) {
+        handleError(error);
+      }
+    },
+    [auth, handleError],
+  );
+
+  /**
    * Loads the ranked match from the route parameter when a match ID
    * is present in the URL.
    */
@@ -331,5 +361,7 @@ export default function useRankedMatch(matchId?: string) {
     setErr,
     createMatch,
     joinMatch,
+    loadEligibleMatches,
+    eligibleMatches,
   };
 }
