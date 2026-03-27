@@ -56,6 +56,7 @@ app.use(
         .post("/match/:matchId/join", ranking.postJoinMatch)
         .post("/match/:matchId/result", ranking.postMatchResult)
         .get("/match/eligible/:username/:gameKey", ranking.getEligibleMatchesForPlayer)
+        .get("/match/challenges/:username", ranking.getPendingChallengesForPlayer)
         .get("/match/:matchId", ranking.getMatch)
         // Leaderboard
         .get("/leaderboard/:gameKey", ranking.getLeaderboardByGame)

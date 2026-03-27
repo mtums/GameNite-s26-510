@@ -8,6 +8,7 @@ let response: Response;
 const auth0 = { username: "user0", password: "pwd0000" };
 const auth1 = { username: "user1", password: "pwd1111" };
 const authBad = { username: "user0", password: "wrong" };
+const auth2 = { username: "user2", password: "pwd2222" };
 
 describe("POST /api/ranking/match/create", () => {
   it("should return 400 on ill-formed payload", async () => {
@@ -477,5 +478,70 @@ describe("GET /api/ranking/leagues/:gameKey/:division", () => {
       );
       expect(silverUsernames).not.toContain("user0");
     }
+  });
+});
+
+describe("GET /api/ranking/match/challenges/:username", () => {
+  it("should return 404 for a nonexistent user", async () => {
+    response = await supertest(app).get(`/api/ranking/match/challenges/${randomUUID()}`);
+    expect(response.status).toBe(404);
+  });
+
+  it("should return an empty array when no challenges exist", async () => {
+    response = await supertest(app).get("/api/ranking/match/challenges/user0");
+    expect(response.status).toBe(200);
+    expect(response.body).toStrictEqual([]);
+  });
+
+  it("should return pending challenges for the invited player", async () => {
+    response = await supertest(app)
+      .post("/api/ranking/match/create")
+      .send({ auth: auth0, payload: { gameKey: "nim", challengedUsername: "user1" } });
+    expect(response.status).toBe(200);
+
+    response = await supertest(app).get("/api/ranking/match/challenges/user1");
+    expect(response.status).toBe(200);
+    expect(response.body.length).toBeGreaterThan(0);
+    expect(response.body[0]).toMatchObject({
+      gameKey: "nim",
+      status: "waiting",
+    });
+  });
+
+  it("should not return challenges for other users", async () => {
+    await supertest(app)
+      .post("/api/ranking/match/create")
+      .send({ auth: auth0, payload: { gameKey: "nim", challengedUsername: "user1" } });
+
+    response = await supertest(app).get("/api/ranking/match/challenges/user0");
+    expect(response.status).toBe(200);
+    expect(response.body).toStrictEqual([]);
+  });
+
+  describe("POST /api/ranking/match/:matchId/join - friend challenge", () => {
+    it("should allow the invited player to join a friend challenge", async () => {
+      response = await supertest(app)
+        .post("/api/ranking/match/create")
+        .send({ auth: auth0, payload: { gameKey: "nim", challengedUsername: "user1" } });
+      const { matchId } = response.body as { matchId: string };
+
+      response = await supertest(app)
+        .post(`/api/ranking/match/${matchId}/join`)
+        .send({ auth: auth1, payload: {} });
+      expect(response.status).toBe(200);
+    });
+
+    it("should reject a non-invited player from joining a friend challenge", async () => {
+      response = await supertest(app)
+        .post("/api/ranking/match/create")
+        .send({ auth: auth0, payload: { gameKey: "nim", challengedUsername: "user1" } });
+      const { matchId } = response.body as { matchId: string };
+
+      response = await supertest(app)
+        .post(`/api/ranking/match/${matchId}/join`)
+        .send({ auth: auth2, payload: {} });
+      expect(response.status).toBe(400);
+      expect(response.body.error).toMatch(/private challenge/i);
+    });
   });
 });

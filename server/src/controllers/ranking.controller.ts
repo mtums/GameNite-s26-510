@@ -13,6 +13,7 @@ import {
   getLeagueStandings,
   getAllLeaguesForGame,
   getEligibleMatches,
+  getPendingChallenges,
 } from "../services/ranking.service.ts";
 import { z } from "zod";
 import type { Division } from "../models.ts";
@@ -25,6 +26,7 @@ const zDivision = z.enum(["Bronze", "Silver", "Gold", "Platinum", "Diamond"]);
 
 const zCreateMatchPayload = z.object({
   gameKey: zRankedGameKey,
+  challengedUsername: z.string().optional(),
 });
 
 const zRecordResultPayload = z.object({
@@ -48,7 +50,12 @@ export const postCreateMatch: RestAPI = async (req, res) => {
     return;
   }
 
-  const match = await createRankedMatch(user.userId, body.data.payload.gameKey, new Date());
+  const match = await createRankedMatch(
+    user.userId,
+    body.data.payload.gameKey,
+    new Date(),
+    body.data.payload.challengedUsername,
+  );
   res.send(match);
 };
 
@@ -293,4 +300,21 @@ export const getEligibleMatchesForPlayer: RestAPI<
     return;
   }
   res.send(await getEligibleMatches(user.userId, gameKey.data));
+};
+
+// ─── Friend challenge endpoints ─────────────────────────────────────────────────────────
+/**
+ * GET /api/ranking/match/challenges/:username
+ * Returns all pending ranked match challenges for the given player.
+ */
+export const getPendingChallengesForPlayer: RestAPI<object, { username: string }> = async (
+  req,
+  res,
+) => {
+  const user = await getUserByUsername(req.params.username);
+  if (!user) {
+    res.status(404).send({ error: "User not found" });
+    return;
+  }
+  res.send(await getPendingChallenges(req.params.username));
 };

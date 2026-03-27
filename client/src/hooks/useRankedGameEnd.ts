@@ -142,14 +142,14 @@ export default function useRankedGameEnd({
 
       if (!response.ok) {
         if (responseText.includes("already completed")) {
-          goBackToRankedMatch(matchId);
+          window.setTimeout(() => goBackToRankedMatch(matchId), 1200);
           return;
         }
 
         throw new Error("Failed to record ranked match result.");
       }
 
-      goBackToRankedMatch(matchId);
+      window.setTimeout(() => goBackToRankedMatch(matchId), 1200);
     },
     [auth, goBackToRankedMatch],
   );

@@ -8,6 +8,7 @@ import type {
   Division,
   RecordId,
 } from "../models.ts";
+import { getUserByUsername } from "./auth.service.ts";
 
 const DEFAULT_ELO = 1000;
 
@@ -499,6 +500,7 @@ export async function createRankedMatch(
   userId: RecordId,
   gameKey: RankedGameKey,
   createdAt: Date,
+  challengedUsername?: string,
 ): Promise<RankedMatchInfo> {
   // Ensure the player has a ranking before creating a match
   await getOrCreateRanking(userId, gameKey);
@@ -511,6 +513,7 @@ export async function createRankedMatch(
     status: "waiting",
     createdAt: createdAt.toISOString(),
     completedAt: null,
+    challengedUsername,
   };
   const matchId = await RankedMatchRepo.add(record);
   return populateMatchInfo(matchId, record);
@@ -536,17 +539,29 @@ export async function joinRankedMatch(
   if (match.status !== "waiting") throw new Error(`Match ${matchId} is not open to join`);
   if (match.players.includes(userId)) throw new Error(`Player already in match ${matchId}`);
 
+  // Friend challenges, only invited players can join private games
+  if (match.challengedUsername) {
+    const challengedUser = await getUserByUsername(match.challengedUsername);
+    if (!challengedUser || challengedUser.userId !== userId) {
+      throw new Error(
+        "This match is a private challenge and can only be joined by the invited player",
+      );
+    }
+  }
+
   // Get or create rankings for both players
   const creatorRanking = await getOrCreateRanking(match.players[0], match.gameKey);
   const joinerRanking = await getOrCreateRanking(userId, match.gameKey);
 
-  // Validate that both players are in the same division
-  const creatorDivision = creatorRanking.info.division;
-  const joinerDivision = joinerRanking.info.division;
-  if (creatorDivision !== joinerDivision) {
-    throw new Error(
-      `Division mismatch: you are in ${joinerDivision} but this match requires ${creatorDivision} players`,
-    );
+  // Validate that both players are in the same division, only enforce for open matches, not friend challenges
+  if (!match.challengedUsername) {
+    const creatorDivision = creatorRanking.info.division;
+    const joinerDivision = joinerRanking.info.division;
+    if (creatorDivision !== joinerDivision) {
+      throw new Error(
+        `Division mismatch: you are in ${joinerDivision} but this match requires ${creatorDivision} players`,
+      );
+    }
   }
 
   const updated: RankedMatchRecord = {
@@ -714,4 +729,25 @@ export async function getEligibleMatches(
   }
 
   return eligible;
+}
+
+/**
+ * Gets all pending matches where the challengedUsername matches the current user
+ *
+ * @param username the username to be checked against challengedUsername; the invited player
+ * @returns an array of RankedMatchInfo for every match the user was invited to
+ */
+export async function getPendingChallenges(username: string): Promise<RankedMatchInfo[]> {
+  const keys = await RankedMatchRepo.getAllKeys();
+  const challenges: RankedMatchInfo[] = [];
+
+  for (const key of keys) {
+    const match = await RankedMatchRepo.find(key);
+    if (!match) continue;
+    if (match.status !== "waiting") continue;
+    if (match.challengedUsername !== username) continue;
+    challenges.push(await populateMatchInfo(key, match));
+  }
+
+  return challenges;
 }

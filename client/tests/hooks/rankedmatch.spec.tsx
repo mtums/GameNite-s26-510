@@ -27,6 +27,10 @@ vi.mock("react-router-dom", async () => {
   };
 });
 
+vi.mock("../../src/hooks/useAuth.ts", () => ({
+  default: () => ({ username: "user0" }),
+}));
+
 const mockedSetErr = vi.fn();
 const mockedCreateMatch = vi.fn();
 const mockedJoinMatch = vi.fn();
@@ -49,6 +53,14 @@ describe("RankedMatchPage", () => {
       loadEligibleMatches: mockedLoadEligibleMatches,
       eligibleMatches: [],
     });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve([]),
+      }),
+    );
   });
 
   it("renders the ranked matchmaking page", () => {
@@ -308,5 +320,60 @@ describe("RankedMatchPage", () => {
     expect(screen.getByText("Winner: missing-user 🎉")).not.toBeNull();
     expect(screen.getByText("missing-user: +15")).not.toBeNull();
     expect(screen.getByText("missing-user: 1015")).not.toBeNull();
+  });
+
+  it("verifies that a challenge request appears once a player is challenged", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve([
+          {
+            matchId: "challenge-123",
+            gameKey: "nim",
+            players: [{ display: "Bob", userId: "u1" }],
+          },
+        ]),
+    } as Response);
+
+    render(<RankedMatchPage />);
+    expect(await screen.findByText(/Bob challenged you to/i)).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Accept" })).not.toBeNull();
+  });
+
+  it("calls joinMatch when Accept button is click on a challenge", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve([
+          {
+            matchId: "challenge-123",
+            gameKey: "nim",
+            players: [{ display: "Bob", userId: "u1" }],
+          },
+        ]),
+    } as Response);
+
+    render(<RankedMatchPage />);
+
+    await screen.findByText(/Bob challenged you to/i);
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    expect(mockedJoinMatch).toHaveBeenCalledExactlyOnceWith("challenge-123");
+  });
+
+  it("should show a raw game key for an unrecognized game", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      json: () =>
+        Promise.resolve([
+          {
+            matchId: "challenge-456",
+            gameKey: "chess",
+            players: [{ display: "Bob", userId: "u1" }],
+          },
+        ]),
+    } as Response);
+
+    render(<RankedMatchPage />);
+    expect(await screen.findByText(/chess/i)).not.toBeNull();
   });
 });

@@ -37,6 +37,10 @@ vi.mock("../../src/services/friendService", async () => {
   };
 });
 
+vi.mock("../../src/hooks/useAuth.ts", () => ({
+  default: () => ({ username: "user0" }),
+}));
+
 const sendFriendRequest = vi.fn();
 const removeFriend = vi.fn();
 
@@ -74,6 +78,13 @@ describe("FriendProfile", () => {
     mockedGetFriendMatchHistory.mockResolvedValue([]);
     sendFriendRequest.mockResolvedValue({ success: true, message: "Friend request sent!" });
     removeFriend.mockResolvedValue(undefined);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve([]),
+      }),
+    );
   });
 
   it("shows own profile message when viewing your own username", async () => {
@@ -180,5 +191,59 @@ describe("FriendProfile", () => {
   it("shows non-friend gate message when not friends", async () => {
     renderAtRoute("user1");
     expect(await screen.findByText(/Add this player as a friend/)).not.toBeNull();
+  });
+
+  it("shows challenge section when friends", async () => {
+    mockedUseFriends.mockReturnValue({
+      ...defaultFriendsHook,
+      friends: [{ username: "user1", display: "Yāo", createdAt: "" }],
+    });
+    renderAtRoute("user1");
+    expect(await screen.findByText(/Start a game with this friend/i)).not.toBeNull();
+    expect(await screen.findByRole("button", { name: /Send Challenge/i })).not.toBeNull();
+  });
+
+  it("shows challenge sent message after sending challenge", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({ ok: true } as Response);
+    mockedUseFriends.mockReturnValue({
+      ...defaultFriendsHook,
+      friends: [{ username: "user1", display: "Yāo", createdAt: "" }],
+    });
+    renderAtRoute("user1");
+
+    fireEvent.change(await screen.findByLabelText(/Challenge game selection/i), {
+      target: { value: "nim" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Send Challenge/i }));
+    expect(await screen.findByText(/Challenge sent/i)).not.toBeNull();
+  });
+
+  it("shows error message when challenge fails", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+    mockedUseFriends.mockReturnValue({
+      ...defaultFriendsHook,
+      friends: [{ username: "user1", display: "Yāo", createdAt: "" }],
+    });
+    renderAtRoute("user1");
+
+    fireEvent.change(await screen.findByLabelText(/Challenge game selection/i), {
+      target: { value: "nim" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Send Challenge/i }));
+
+    expect(await screen.findByText(/Could not send challenge/i)).not.toBeNull();
+  });
+
+  it("does not send challenge when no game is selected", async () => {
+    mockedUseFriends.mockReturnValue({
+      ...defaultFriendsHook,
+      friends: [{ username: "user1", display: "Yāo", createdAt: "" }],
+    });
+    renderAtRoute("user1");
+
+    fireEvent.click(await screen.findByRole("button", { name: /Send Challenge/i }));
+
+    expect(screen.queryByText(/Challenge sent/i)).toBeNull();
+    expect(screen.queryByText(/Could not send challenge/i)).toBeNull();
   });
 });

@@ -12,7 +12,7 @@ import useFriends from "../hooks/useFriends.ts";
 export default function SideBarNav() {
   const [showOptions, setShowOptions] = useState<boolean>(false);
   const { username } = useAuth();
-  const { incoming } = useFriends();
+  const { incoming, challengeCount } = useFriends();
 
   const toggleOptions = () => {
     setShowOptions(!showOptions);
@@ -42,6 +42,26 @@ export default function SideBarNav() {
       </NavLink>
       <NavLink to="/rankedmatch" className={navClass}>
         Ranked Match
+        {challengeCount > 0 && (
+          <span
+            style={{
+              marginLeft: "0.4rem",
+              backgroundColor: "#4f8ef7",
+              color: "#fff",
+              borderRadius: "50%",
+              fontSize: "0.7rem",
+              fontWeight: 700,
+              minWidth: "1.2rem",
+              height: "1.2rem",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "0 0.25rem",
+            }}
+          >
+            {challengeCount}
+          </span>
+        )}
       </NavLink>
       <NavLink to="/leaderboard" className={navClass}>
         Leader Board
