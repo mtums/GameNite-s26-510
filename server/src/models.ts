@@ -163,6 +163,7 @@ export interface RankingRecord {
  * - `status`: the current status of the match (waiting, in_progress, or completed)
  * - `createdAt`: when the match was created
  * - `completedAt`: when the match was completed, or null if it hasn't been completed yet
+ * - `challengedUsername: For challenging friends to games, represents the username invited friend
  */
 export interface RankedMatchRecord {
   gameKey: RankedGameKey;
@@ -175,6 +176,7 @@ export interface RankedMatchRecord {
   gameId?: RecordId;
   createdAt: DateISO;
   completedAt: DateISO | null;
+  challengedUsername?: string; // optional - only set for friend challenges
 }
 
 /**

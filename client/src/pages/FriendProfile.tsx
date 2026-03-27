@@ -8,6 +8,9 @@ import FriendMatchHistory from "../components/FriendMatchHistory";
 import { getFriendStats, getFriendMatchHistory } from "../services/friendService";
 import type { FriendStats, MatchRecord } from "../services/friendService";
 import useFriends from "../hooks/useFriends";
+import "./Game.css";
+import { gameNames } from "../util/consts.ts";
+import useAuth from "../hooks/useAuth";
 
 export default function FriendProfile() {
   const { username } = useParams<{ username: string }>();
@@ -19,6 +22,9 @@ export default function FriendProfile() {
   const [matchHistory, setMatchHistory] = useState<MatchRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [requestMsg, setRequestMsg] = useState("");
+  const [challengeGame, setChallengeGame] = useState("");
+  const [challengeMsg, setChallengeMsg] = useState("");
+  const auth = useAuth();
 
   const isOwnProfile = username === user.username;
   // Derive friend status from the live friends list
@@ -75,6 +81,24 @@ export default function FriendProfile() {
   if (error || !friendUser)
     return <div className="content spacedSection">{error ?? "User not found."}</div>;
 
+  const handleChallenge = async () => {
+    if (!challengeGame || !username) return;
+    const res = await fetch("/api/ranking/match/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({
+        auth,
+        payload: { gameKey: challengeGame, challengedUsername: username },
+      }),
+    });
+    if (!res.ok) {
+      setChallengeMsg("Could not send challenge.");
+      return;
+    }
+    setChallengeMsg("Challenge sent! Go to the Ranked Match tab to play!");
+  };
+
   return (
     <div className="content spacedSection friendProfilePage">
       <div className="friendProfileHeader">
@@ -97,6 +121,33 @@ export default function FriendProfile() {
           {requestMsg && <p>{requestMsg}</p>}
         </div>
       </div>
+
+      {/* Friends can invite friends to play regardless of if either person has played a game yet */}
+      {isFriend && (
+        <div style={{ display: "flex", alignItems: "flex-start", gap: "15rem" }}>
+          <div>
+            <h3>Start a game with this friend</h3>
+            <div style={{ display: "flex", gap: "0.5rem" }}>
+              <select
+                value={challengeGame}
+                aria-label="Challenge game selection"
+                onChange={(e) => setChallengeGame(e.target.value)}
+              >
+                <option value="">Select a game</option>
+                {Object.entries(gameNames).map(([key, name]) => (
+                  <option key={key} value={key}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              <button className="primary narrow" onClick={() => void handleChallenge()}>
+                Send Challenge
+              </button>
+            </div>
+            {challengeMsg && <p>{challengeMsg}</p>}
+          </div>
+        </div>
+      )}
 
       {/* Full ranked stats and match history only visible to friends */}
       {isFriend && stats && <FriendRankedStats stats={stats} />}

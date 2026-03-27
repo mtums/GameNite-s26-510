@@ -25,6 +25,20 @@ export default function useFriends() {
   const [incoming, setIncoming] = useState<FriendRequest[]>([]);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
+  const [challengeCount, setChallengeCount] = useState(0);
+
+  const fetchChallenges = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/ranking/match/challenges/${auth.username}`, {
+        credentials: "include",
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { matchId: string }[];
+      setChallengeCount(data.length);
+    } catch {
+      setChallengeCount(0);
+    }
+  }, [auth.username]);
 
   const fetchFriends = useCallback(async () => {
     setLoading(true);
@@ -120,7 +134,8 @@ export default function useFriends() {
   useEffect(() => {
     void fetchFriends();
     void fetchIncoming();
-  }, [fetchFriends, fetchIncoming]);
+    void fetchChallenges();
+  }, [fetchFriends, fetchIncoming, fetchChallenges]);
 
   // Poll every 5 seconds so new requests and accepted friendships
   // appear without requiring the user to navigate away and back
@@ -128,15 +143,17 @@ export default function useFriends() {
     const interval = setInterval(() => {
       void fetchFriends();
       void fetchIncoming();
+      void fetchChallenges();
     }, 5000);
     return () => clearInterval(interval);
-  }, [fetchFriends, fetchIncoming]);
+  }, [fetchFriends, fetchIncoming, fetchChallenges]);
 
   return {
     friends,
     incoming,
     loading,
     err,
+    challengeCount,
     sendFriendRequest,
     respondToRequest,
     removeFriend,

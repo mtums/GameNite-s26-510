@@ -1,12 +1,31 @@
 import "./Game.css";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import useRankedMatch from "../hooks/useRankedMatch.ts";
 import { gameNames } from "../util/consts.ts";
+import useAuth from "../hooks/useAuth.ts";
 
 export default function RankedMatchPage() {
   const { matchId } = useParams();
   const { match, err, setErr, createMatch, joinMatch } = useRankedMatch(matchId);
+
+  interface ChallengeMatch {
+    matchId: string;
+    gameKey: string;
+    players: { display: string; userId: string }[];
+  }
+
+  const auth = useAuth();
+  const [challenges, setChallenges] = useState<ChallengeMatch[]>([]);
+
+  useEffect(() => {
+    fetch(`/api/ranking/match/challenges/${auth.username}`, {
+      credentials: "include",
+    })
+      .then((r) => r.json())
+      .then((data) => setChallenges(data as ChallengeMatch[]))
+      .catch(() => {});
+  }, [auth.username]);
 
   const [gameMode, setGameMode] = useState("");
   const [joinMatchId, setJoinMatchId] = useState("");
@@ -26,6 +45,36 @@ export default function RankedMatchPage() {
     <div className="content">
       <div className="spaceSection">
         <h2>Ranked Matchmaking</h2>
+
+        {challenges.length > 0 && (
+          <div>
+            <h3>Pending Challenges</h3>
+            {challenges.map((challenge) => (
+              <div
+                key={challenge.matchId}
+                style={{
+                  display: "flex",
+                  gap: "0.5rem",
+                  alignItems: "center",
+                  marginBottom: "0.5rem",
+                }}
+              >
+                <span>
+                  {challenge.players[0]?.display} challenged you to a game of{" "}
+                  {gameNames[challenge.gameKey as keyof typeof gameNames] ?? challenge.gameKey}
+                </span>
+                <span className="smallAndGray">Match ID: {challenge.matchId}</span>
+                <button
+                  className="primary narrow"
+                  onClick={() => void joinMatch(challenge.matchId)}
+                >
+                  Accept
+                </button>
+              </div>
+            ))}
+            <hr />
+          </div>
+        )}
 
         {(!match || match.status === "waiting") && (
           <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
