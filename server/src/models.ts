@@ -208,3 +208,19 @@ export interface SeasonRecord {
   endDate: DateISO | null;
   active: boolean;
 }
+
+/**
+ * Represents a friend connection or friend request between two users.
+ * - `requesterId`: the user who sent the friend request
+ * - `addresseeId`: the user who received the friend request
+ * - `status`: the current state of the connection
+ * - `createdAt`: when the request was sent
+ * - `updatedAt`: when the status last changed
+ */
+export interface FriendRecord {
+  requesterId: RecordId; // References User records
+  addresseeId: RecordId; // References User records
+  status: "pending" | "accepted" | "declined";
+  createdAt: DateISO;
+  updatedAt: DateISO;
+}

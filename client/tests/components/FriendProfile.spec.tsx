@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import FriendProfile from "../../src/pages/FriendProfile";
 
-// ── mocks ──────────────────────────────────────────────────────────
 const {
   mockedUseLoginContext,
   mockedUseFriends,
@@ -38,7 +37,6 @@ vi.mock("../../src/services/friendService", async () => {
   };
 });
 
-// ── shared data ────────────────────────────────────────────────────
 const sendFriendRequest = vi.fn();
 const removeFriend = vi.fn();
 
@@ -66,7 +64,6 @@ const renderAtRoute = (username: string) =>
     </MemoryRouter>,
   );
 
-// ── tests ──────────────────────────────────────────────────────────
 describe("FriendProfile", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -133,6 +130,10 @@ describe("FriendProfile", () => {
   });
 
   it("renders ranked stats when stats are returned", async () => {
+    mockedUseFriends.mockReturnValue({
+      ...defaultFriendsHook,
+      friends: [{ username: "user1", display: "Yāo", createdAt: "" }],
+    });
     renderAtRoute("user1");
     expect(await screen.findByText("Ranked Stats")).not.toBeNull();
     expect(await screen.findByText("1342")).not.toBeNull();
@@ -141,18 +142,30 @@ describe("FriendProfile", () => {
 
   it("does not render ranked stats when stats are null", async () => {
     mockedGetFriendStats.mockResolvedValue(null);
+    mockedUseFriends.mockReturnValue({
+      ...defaultFriendsHook,
+      friends: [{ username: "user1", display: "Yāo", createdAt: "" }],
+    });
     renderAtRoute("user1");
     await screen.findByText("Yāo");
     expect(screen.queryByText("Ranked Stats")).toBeNull();
   });
 
   it("renders match history section", async () => {
+    mockedUseFriends.mockReturnValue({
+      ...defaultFriendsHook,
+      friends: [{ username: "user1", display: "Yāo", createdAt: "" }],
+    });
     renderAtRoute("user1");
     expect(await screen.findByText("Match History")).not.toBeNull();
   });
 
   it("shows empty match history message when no matches", async () => {
     mockedGetFriendMatchHistory.mockResolvedValue([]);
+    mockedUseFriends.mockReturnValue({
+      ...defaultFriendsHook,
+      friends: [{ username: "user1", display: "Yāo", createdAt: "" }],
+    });
     renderAtRoute("user1");
     expect(await screen.findByText("No ranked matches played yet.")).not.toBeNull();
   });
@@ -162,5 +175,10 @@ describe("FriendProfile", () => {
     renderAtRoute("user1");
     fireEvent.click(await screen.findByRole("button", { name: "Add Friend" }));
     expect(await screen.findByText("Friend request sent!")).not.toBeNull();
+  });
+
+  it("shows non-friend gate message when not friends", async () => {
+    renderAtRoute("user1");
+    expect(await screen.findByText(/Add this player as a friend/)).not.toBeNull();
   });
 });

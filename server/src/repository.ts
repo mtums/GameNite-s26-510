@@ -3,6 +3,7 @@ import type {
   AuthRecord,
   ChatRecord,
   CommentRecord,
+  FriendRecord,
   GameRecord,
   MessageRecord,
   ThreadRecord,
@@ -25,3 +26,4 @@ export const RankingRepo = createRepo<RankingRecord>("ranking");
 export const RankedMatchRepo = createRepo<RankedMatchRecord>("rankedMatch");
 export const LeagueRepo = createRepo<LeagueRecord>("league");
 export const SeasonRepo = createRepo<SeasonRecord>("season");
+export const FriendRepo = createRepo<FriendRecord>("friend");

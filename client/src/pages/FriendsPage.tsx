@@ -109,7 +109,7 @@ export default function FriendsPage() {
             <div style={{ display: "flex", gap: "0.5rem" }}>
               <button
                 className="primary narrow"
-                onClick={() => navigate(`/profile/${friend.username}`)}
+                onClick={() => navigate(`/friends/${friend.username}`)}
               >
                 View Profile
               </button>
