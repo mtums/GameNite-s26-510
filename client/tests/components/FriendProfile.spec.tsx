@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import FriendProfile from "../../src/pages/FriendProfile";
 
+// ── mocks ──────────────────────────────────────────────────────────
 const {
   mockedUseLoginContext,
   mockedUseFriends,
@@ -19,15 +20,25 @@ const {
 
 vi.mock("../../src/hooks/useLoginContext", () => ({ default: mockedUseLoginContext }));
 vi.mock("../../src/hooks/useFriends.ts", () => ({ default: mockedUseFriends }));
-vi.mock("../../src/services/userService", () => ({ getUserById: mockedGetUserById }));
-vi.mock("../../src/services/friendService", () => ({
-  getFriendStats: mockedGetFriendStats,
-  getFriendMatchHistory: mockedGetFriendMatchHistory,
-}));
-vi.mock("../../src/hooks/useTimeSince", () => ({
-  default: () => () => "1 hour ago",
-}));
+vi.mock("../../src/hooks/useTimeSince", () => ({ default: () => () => "1 hour ago" }));
+vi.mock("../../src/services/userService", async () => {
+  const mod = await vi.importActual<typeof import("../../src/services/userService")>(
+    "../../src/services/userService",
+  );
+  return { ...mod, getUserById: mockedGetUserById };
+});
+vi.mock("../../src/services/friendService", async () => {
+  const mod = await vi.importActual<typeof import("../../src/services/friendService")>(
+    "../../src/services/friendService",
+  );
+  return {
+    ...mod,
+    getFriendStats: mockedGetFriendStats,
+    getFriendMatchHistory: mockedGetFriendMatchHistory,
+  };
+});
 
+// ── shared data ────────────────────────────────────────────────────
 const sendFriendRequest = vi.fn();
 const removeFriend = vi.fn();
 
@@ -42,6 +53,9 @@ const defaultFriendsHook = {
   refetch: vi.fn(),
 };
 
+const friendUser = { username: "user1", display: "Yāo", createdAt: new Date() };
+const mockStats = { elo: 1342, tier: "gold" as const, wins: 18, losses: 9 };
+
 const renderAtRoute = (username: string) =>
   render(
     <MemoryRouter initialEntries={[`/friends/${username}`]}>
@@ -52,14 +66,7 @@ const renderAtRoute = (username: string) =>
     </MemoryRouter>,
   );
 
-const friendUser = {
-  username: "user1",
-  display: "Yāo",
-  createdAt: new Date(),
-};
-
-const mockStats = { elo: 1342, tier: "gold" as const, wins: 18, losses: 9 };
-
+// ── tests ──────────────────────────────────────────────────────────
 describe("FriendProfile", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -68,6 +75,8 @@ describe("FriendProfile", () => {
     mockedGetUserById.mockResolvedValue(friendUser);
     mockedGetFriendStats.mockResolvedValue(mockStats);
     mockedGetFriendMatchHistory.mockResolvedValue([]);
+    sendFriendRequest.mockResolvedValue({ success: true, message: "Friend request sent!" });
+    removeFriend.mockResolvedValue(undefined);
   });
 
   it("shows own profile message when viewing your own username", async () => {
@@ -94,7 +103,6 @@ describe("FriendProfile", () => {
   });
 
   it("shows Add Friend button when not friends", async () => {
-    mockedUseFriends.mockReturnValue({ ...defaultFriendsHook, friends: [] });
     renderAtRoute("user1");
     expect(await screen.findByRole("button", { name: "Add Friend" })).not.toBeNull();
   });
@@ -109,7 +117,6 @@ describe("FriendProfile", () => {
   });
 
   it("calls sendFriendRequest when Add Friend is clicked", async () => {
-    sendFriendRequest.mockResolvedValue({ success: true, message: "Friend request sent!" });
     renderAtRoute("user1");
     fireEvent.click(await screen.findByRole("button", { name: "Add Friend" }));
     expect(sendFriendRequest).toHaveBeenCalledWith("user1");
@@ -120,7 +127,6 @@ describe("FriendProfile", () => {
       ...defaultFriendsHook,
       friends: [{ username: "user1", display: "Yāo", createdAt: "" }],
     });
-    removeFriend.mockResolvedValue(undefined);
     renderAtRoute("user1");
     fireEvent.click(await screen.findByRole("button", { name: "Remove Friend" }));
     expect(removeFriend).toHaveBeenCalledWith("user1");
@@ -152,7 +158,7 @@ describe("FriendProfile", () => {
   });
 
   it("shows request message after sending friend request", async () => {
-    sendFriendRequest.mockResolvedValue({ success: true, message: "Friend request sent!" });
+    mockedUseFriends.mockReturnValue({ ...defaultFriendsHook, friends: [], sendFriendRequest });
     renderAtRoute("user1");
     fireEvent.click(await screen.findByRole("button", { name: "Add Friend" }));
     expect(await screen.findByText("Friend request sent!")).not.toBeNull();
