@@ -180,18 +180,26 @@ async function populateMatchInfo(
 }
 
 /**
- * Returns the currently active season.
+ * Retrieves the currently active season.
+ * If no active season exists, a default season is automatically created.
  *
- * @returns The active season's ID and name
- * @throws If no active season exists
+ * @returns The active season ID and name.
  */
 export async function getActiveSeason(): Promise<{ seasonId: RecordId; name: string }> {
   const keys = await SeasonRepo.getAllKeys();
+
   for (const key of keys) {
     const season = await SeasonRepo.get(key);
-    if (season.active) return { seasonId: key, name: season.name };
+    if (season.active) {
+      return { seasonId: key, name: season.name };
+    }
   }
-  throw new Error("No active season found");
+
+  //No active season found. Creating default season.
+  const defaultName = "Default Season";
+  const seasonId = await createSeason(defaultName, new Date());
+
+  return { seasonId, name: defaultName };
 }
 
 /**
