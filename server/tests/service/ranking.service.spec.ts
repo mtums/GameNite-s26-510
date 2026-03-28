@@ -236,13 +236,31 @@ describe("getLeaderboard", () => {
 });
 
 describe("getActiveSeason", () => {
-  it("returns the active season", async () => {
+  it("returns the active season when one already exists", async () => {
+    const createdSeasonId = await createSeason("Season 2", new Date());
+
     const season = await getActiveSeason();
+
+    expect(season).toStrictEqual({
+      seasonId: createdSeasonId,
+      name: "Season 2",
+    });
+  });
+
+  it("creates and returns a default season when no active season exists", async () => {
+    const season = await getActiveSeason();
+
     expect(season.seasonId).toEqual(expect.any(String));
-    expect(season.name).toEqual(expect.any(String));
+    expect(season.name).toBe("Season 1");
+  });
+
+  it("returns the same default season on later calls instead of creating a new one", async () => {
+    const firstSeason = await getActiveSeason();
+    const secondSeason = await getActiveSeason();
+
+    expect(firstSeason).toStrictEqual(secondSeason);
   });
 });
-
 describe("createSeason", () => {
   it("deactivates old season and creates new active one", async () => {
     await createSeason("Season 2", new Date());

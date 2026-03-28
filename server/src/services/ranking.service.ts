@@ -196,7 +196,7 @@ export async function getActiveSeason(): Promise<{ seasonId: RecordId; name: str
   }
 
   //No active season found. Creating default season.
-  const defaultName = "Default Season";
+  const defaultName = "Season 1";
   const seasonId = await createSeason(defaultName, new Date());
 
   return { seasonId, name: defaultName };
