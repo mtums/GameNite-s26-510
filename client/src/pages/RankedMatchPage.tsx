@@ -166,6 +166,7 @@ export default function RankedMatchPage() {
 
             return (
               <div
+                key={match.matchId}
                 className="gameSummary"
                 role="listitem"
                 style={{
