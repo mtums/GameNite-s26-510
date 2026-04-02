@@ -255,9 +255,14 @@ export default function useRankedGameEnd({
     }
 
     const winnerIndex = getWinnerIndex();
-    // Special case for ties in connect 4. For ties users stay on the game screen
+    // Special case for ties in connect 4. For ties users are returned to the home page after a pause
     if (winnerIndex === -2) {
-      return;
+      hasHandledGameEnd.current = true;
+      const timeoutId = window.setTimeout(() => {
+        localStorage.removeItem("activeRankedMatchId");
+        navigate("/");
+      }, 5000);
+      return () => window.clearTimeout(timeoutId);
     }
 
     if (winnerIndex < 0) {
