@@ -157,15 +157,17 @@ export default function RankedMatchPage() {
           >
             Joinable Matches:
           </h3>
-          {eligibleMatches?.map((match) => {
+          {[...(eligibleMatches ?? [])].reverse().map((match) => {
+            const createdAt = match.createdAt ? new Date(match.createdAt) : new Date();
             const convertedPlayer: SafeUserInfo = {
               username: match.players[0].username,
               display: match.players[0].display,
-              createdAt: new Date(match.players[0].createdAt),
+              createdAt,
             };
 
             return (
               <div
+                onClick={() => joinMatch(match.matchId)}
                 key={match.matchId}
                 className="gameSummary"
                 role="listitem"
@@ -180,7 +182,7 @@ export default function RankedMatchPage() {
                     display: "flex",
                   }}
                 >
-                  <div className="stats" onClick={() => joinMatch(match.matchId)}>
+                  <div className="stats">
                     {match.status}
                     {match.status !== "completed" && `, 2 players`}
                   </div>

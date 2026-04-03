@@ -232,6 +232,11 @@ export default function useRankedGameEnd({
             bestDistance = distance;
             bestIndex = i;
           }
+
+          //account for tie
+          if (distance === bestDistance) {
+            bestIndex = -2; //Value for tie
+          }
         }
 
         return bestIndex;
