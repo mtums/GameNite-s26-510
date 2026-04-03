@@ -712,6 +712,11 @@ export async function getMatchHistory(
  * @param gameKey - The game to find matches for
  * @returns A list of eligible waiting matches
  */
+
+// add a stale match guard: if a match has been waiting for more than 10 min,
+// it's likely the creator abandoned it, so we can ignore it in the eligible list
+const STALE_MATCH_MINUTES = 10;
+
 export async function getEligibleMatches(
   userId: RecordId,
   gameKey: RankedGameKey,
@@ -720,19 +725,36 @@ export async function getEligibleMatches(
   const playerDivision = ranking.info.division;
 
   const keys = await RankedMatchRepo.getAllKeys();
+  const now = Date.now();
+
+  // Fetch all matches in parallel instead of sequentially
+  const allMatches = await Promise.all(
+    keys.map(async (key) => ({ key, match: await RankedMatchRepo.find(key) })),
+  );
+
+  // Filter down to candidates before making any more DB calls
+  const candidates = allMatches.filter(({ match }) => {
+    if (!match) return false;
+    if (match.status !== "waiting") return false;
+    if (match.gameKey !== gameKey) return false;
+    if (match.players.includes(userId)) return false;
+    if (match.challengedUsername) return false; // skip private challenges
+
+    // Skip stale matches-creator likely abandoned
+    const ageMinutes = (now - new Date(match.createdAt).getTime()) / 60000;
+    if (ageMinutes > STALE_MATCH_MINUTES) return false;
+
+    return true;
+  });
+
+  // Only now fetch creator rankings, and only for candidates
   const eligible: RankedMatchInfo[] = [];
-
-  for (const key of keys) {
-    const match = await RankedMatchRepo.find(key);
-    if (!match) continue;
-    if (match.status !== "waiting") continue;
-    if (match.gameKey !== gameKey) continue;
-    if (match.players.includes(userId)) continue;
-
-    // Check creator's division matches the joiner's division
-    const creatorRanking = await getOrCreateRanking(match.players[0], gameKey);
-    if (creatorRanking.info.division === playerDivision) {
-      eligible.push(await populateMatchInfo(key, match));
+  for (const { key, match } of candidates) {
+    const creatorRanking = await findRanking(match!.players[0], gameKey);
+    // Use getDivision on raw elo if ranking doesn't exist yet
+    const creatorDivision = creatorRanking?.info.division ?? getDivision(DEFAULT_ELO);
+    if (creatorDivision === playerDivision) {
+      eligible.push(await populateMatchInfo(key, match!));
     }
   }
 
