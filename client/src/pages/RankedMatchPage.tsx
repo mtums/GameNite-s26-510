@@ -157,11 +157,12 @@ export default function RankedMatchPage() {
           >
             Joinable Matches:
           </h3>
-          {eligibleMatches?.map((match) => {
+          {[...(eligibleMatches ?? [])].reverse().map((match) => {
+            const createdAt = match.createdAt ? new Date(match.createdAt) : new Date();
             const convertedPlayer: SafeUserInfo = {
               username: match.players[0].username,
               display: match.players[0].display,
-              createdAt: new Date(match.players[0].createdAt),
+              createdAt,
             };
 
             return (
