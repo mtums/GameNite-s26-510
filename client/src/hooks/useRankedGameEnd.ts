@@ -290,5 +290,5 @@ export default function useRankedGameEnd({
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [view, userPlayerIndex, getWinnerPlayer, goBackToRankedMatch, handleWinnerSubmit]);
+  }, [view, userPlayerIndex, getWinnerPlayer, goBackToRankedMatch, handleWinnerSubmit, navigate]);
 }
