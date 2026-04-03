@@ -2,12 +2,14 @@ import { useState, useEffect } from "react";
 import useLoginContext from "../hooks/useLoginContext";
 import useTimeSince from "../hooks/useTimeSince";
 import useEditProfileForm from "../hooks/useEditProfileForm";
-import { gameNames } from "../util/consts";
+import FriendMatchHistory from "../components/FriendMatchHistory";
+import FriendRankedStats from "../components/FriendRankedStats";
+import { getFriendMatchHistory, getFriendStats } from "../services/friendService";
+import type { FriendStats, MatchRecord } from "../services/friendService";
 
 export default function UpdateProfile() {
-  const [rankings, setRankings] = useState<
-    { gameKey: string; eloRating: number; division: string }[]
-  >([]);
+  const [stats, setStats] = useState<FriendStats | null>(null);
+  const [matchHistory, setMatchHistory] = useState<MatchRecord[]>([]);
   const { user } = useLoginContext();
   const timeSince = useTimeSince();
   const [showPass, setShowPass] = useState(false);
@@ -15,12 +17,12 @@ export default function UpdateProfile() {
     useEditProfileForm();
 
   useEffect(() => {
-    fetch(`/api/ranking/player/${user.username}`)
-      .then((r) => r.json())
-      .then((data) =>
-        setRankings(data as { gameKey: string; eloRating: number; division: string }[]),
-      )
-      .catch(() => {});
+    void Promise.all([getFriendStats(user.username), getFriendMatchHistory(user.username)]).then(
+      ([fetchedStats, fetchedHistory]) => {
+        if (fetchedStats) setStats(fetchedStats);
+        setMatchHistory(fetchedHistory);
+      },
+    );
   }, [user.username]);
 
   return (
@@ -35,15 +37,8 @@ export default function UpdateProfile() {
       </div>
       <hr />
       <div className="spacedSection">
-        <h3>Ranked Stats</h3>
-        <ul>
-          {rankings.map((r) => (
-            <li key={r.gameKey}>
-              Elo Rating for {gameNames[r.gameKey as keyof typeof gameNames] ?? r.gameKey}:{" "}
-              {r.eloRating} ({r.division})
-            </li>
-          ))}
-        </ul>
+        {stats && <FriendRankedStats stats={stats} />}
+        <FriendMatchHistory matches={matchHistory} currentUsername={user.username} />
       </div>
       <hr />
       <div className="spacedSection">

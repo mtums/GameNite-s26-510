@@ -2,8 +2,11 @@ import type { SafeUserInfo } from "@gamenite/shared";
 import { useEffect, useState } from "react";
 import useTimeSince from "../hooks/useTimeSince";
 import { getUserById } from "../services/userService";
-import { gameNames } from "../util/consts";
 import useFriends from "../hooks/useFriends";
+import FriendMatchHistory from "../components/FriendMatchHistory";
+import FriendRankedStats from "../components/FriendRankedStats";
+import { getFriendMatchHistory, getFriendStats } from "../services/friendService";
+import type { FriendStats, MatchRecord } from "../services/friendService";
 
 interface ViewProfileProps {
   username: string;
@@ -14,9 +17,8 @@ export default function ViewProfile({ username }: ViewProfileProps) {
     { type: "waiting" } | { type: "error"; msg: string } | { type: "profile"; user: SafeUserInfo }
   >({ type: "waiting" });
   const timeSince = useTimeSince();
-  const [rankings, setRankings] = useState<
-    { gameKey: string; eloRating: number; division: string }[]
-  >([]);
+  const [stats, setStats] = useState<FriendStats | null>(null);
+  const [matchHistory, setMatchHistory] = useState<MatchRecord[]>([]);
   const { friends, sendFriendRequest, removeFriend } = useFriends();
   const [requestMsg, setRequestMsg] = useState("");
 
@@ -45,12 +47,12 @@ export default function ViewProfile({ username }: ViewProfileProps) {
   }, [username]);
 
   useEffect(() => {
-    fetch(`/api/ranking/player/${username}`)
-      .then((r) => r.json())
-      .then((data) =>
-        setRankings(data as { gameKey: string; eloRating: number; division: string }[]),
-      )
-      .catch(() => {});
+    void Promise.all([getFriendStats(username), getFriendMatchHistory(username)]).then(
+      ([fetchedStats, fetchedHistory]) => {
+        if (fetchedStats) setStats(fetchedStats);
+        setMatchHistory(fetchedHistory);
+      },
+    );
   }, [username]);
 
   const handleToggleFriend = async () => {
@@ -92,15 +94,8 @@ export default function ViewProfile({ username }: ViewProfileProps) {
             </ul>
             <hr />
             <div className="spacedSection">
-              <h3>Ranked Stats</h3>
-              <ul>
-                {rankings.map((r) => (
-                  <li key={r.gameKey}>
-                    Elo Rating for {gameNames[r.gameKey as keyof typeof gameNames] ?? r.gameKey}:{" "}
-                    {r.eloRating} ({r.division})
-                  </li>
-                ))}
-              </ul>
+              {stats && <FriendRankedStats stats={stats} />}
+              <FriendMatchHistory matches={matchHistory} currentUsername={username} />
             </div>
             <hr />
           </div>
