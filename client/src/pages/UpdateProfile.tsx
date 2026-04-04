@@ -3,12 +3,14 @@ import useLoginContext from "../hooks/useLoginContext";
 import useTimeSince from "../hooks/useTimeSince";
 import useEditProfileForm from "../hooks/useEditProfileForm";
 import FriendMatchHistory from "../components/FriendMatchHistory";
-import FriendRankedStats from "../components/FriendRankedStats";
-import { getFriendMatchHistory, getFriendStats } from "../services/friendService";
-import type { FriendStats, MatchRecord } from "../services/friendService";
+import { getFriendMatchHistory } from "../services/friendService";
+import type { MatchRecord } from "../services/friendService";
+import { gameNames } from "../util/consts";
 
 export default function UpdateProfile() {
-  const [stats, setStats] = useState<FriendStats | null>(null);
+  const [rankings, setRankings] = useState<
+    { gameKey: string; eloRating: number; division: string }[]
+  >([]);
   const [matchHistory, setMatchHistory] = useState<MatchRecord[]>([]);
   const { user } = useLoginContext();
   const timeSince = useTimeSince();
@@ -17,12 +19,18 @@ export default function UpdateProfile() {
     useEditProfileForm();
 
   useEffect(() => {
-    void Promise.all([getFriendStats(user.username), getFriendMatchHistory(user.username)]).then(
-      ([fetchedStats, fetchedHistory]) => {
-        if (fetchedStats) setStats(fetchedStats);
-        setMatchHistory(fetchedHistory);
-      },
-    );
+    fetch(`/api/ranking/player/${user.username}`)
+      .then((r) => r.json())
+      .then((data) =>
+        setRankings(data as { gameKey: string; eloRating: number; division: string }[]),
+      )
+      .catch(() => {});
+  }, [user.username]);
+
+  useEffect(() => {
+    void getFriendMatchHistory(user.username).then((history) => {
+      setMatchHistory(history);
+    });
   }, [user.username]);
 
   return (
@@ -37,7 +45,15 @@ export default function UpdateProfile() {
       </div>
       <hr />
       <div className="spacedSection">
-        {stats && <FriendRankedStats stats={stats} />}
+        <h3>Ranked Stats</h3>
+        <ul>
+          {rankings.map((r) => (
+            <li key={r.gameKey}>
+              Elo Rating for {gameNames[r.gameKey as keyof typeof gameNames] ?? r.gameKey}:{" "}
+              {r.eloRating} ({r.division})
+            </li>
+          ))}
+        </ul>
         <FriendMatchHistory matches={matchHistory} currentUsername={user.username} />
       </div>
       <hr />
@@ -52,7 +68,7 @@ export default function UpdateProfile() {
           <button
             className="secondary narrow"
             onClick={(e) => {
-              e.preventDefault(); // Don't submit form
+              e.preventDefault();
               setDisplay(user.display);
             }}
           >
@@ -74,7 +90,7 @@ export default function UpdateProfile() {
           <button
             className="secondary narrow"
             onClick={(e) => {
-              e.preventDefault(); // Don't submit form
+              e.preventDefault();
               setPassword("");
               setConfirm("");
             }}
@@ -85,7 +101,7 @@ export default function UpdateProfile() {
             className="secondary narrow"
             aria-label="Toggle show password"
             onClick={(e) => {
-              e.preventDefault(); // Don't submit form
+              e.preventDefault();
               setShowPass((v) => !v);
             }}
           >
