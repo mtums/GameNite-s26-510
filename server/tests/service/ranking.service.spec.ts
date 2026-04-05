@@ -293,7 +293,6 @@ describe("createSeason", () => {
 describe("getOrCreateRanking — idempotent league membership", () => {
   it("does not add a player to the same league twice on repeated calls", async () => {
     const user0 = await getUserByUsername("user0");
-    const { seasonId } = await getActiveSeason();
 
     // Call getOrCreateRanking twice for the same user + game
     await getOrCreateRanking(user0!.userId, "connect4");
