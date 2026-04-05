@@ -97,10 +97,9 @@ export interface LeagueSummary {
  * @returns The division the player belongs to
  */
 export function getDivision(elo: number): Division {
-  for (const { division, min, max } of DIVISION_THRESHOLDS) {
-    if (elo >= min && elo <= max) return division;
-  }
-  return "Diamond";
+  return (
+    DIVISION_THRESHOLDS.find(({ min, max }) => elo >= min && elo <= max)?.division ?? "Diamond"
+  );
 }
 
 /**
@@ -188,19 +187,19 @@ async function populateMatchInfo(
  */
 export async function getActiveSeason(): Promise<{ seasonId: RecordId; name: string }> {
   const keys = await SeasonRepo.getAllKeys();
-
   for (const key of keys) {
     const season = await SeasonRepo.get(key);
-    if (season.active) {
-      return { seasonId: key, name: season.name };
-    }
+    if (season.active) return { seasonId: key, name: season.name };
   }
-
-  //No active season found. Creating default season.
-  const defaultName = "Season 1";
-  const seasonId = await createSeason(defaultName, new Date());
-
-  return { seasonId, name: defaultName };
+  return {
+    seasonId: await SeasonRepo.add({
+      name: "Season 1",
+      startDate: new Date().toISOString(),
+      endDate: null,
+      active: true,
+    }),
+    name: "Season 1",
+  };
 }
 
 /**
