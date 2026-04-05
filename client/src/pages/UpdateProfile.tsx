@@ -2,12 +2,16 @@ import { useState, useEffect } from "react";
 import useLoginContext from "../hooks/useLoginContext";
 import useTimeSince from "../hooks/useTimeSince";
 import useEditProfileForm from "../hooks/useEditProfileForm";
+import FriendMatchHistory from "../components/FriendMatchHistory";
+import { getFriendMatchHistory } from "../services/friendService";
+import type { MatchRecord } from "../services/friendService";
 import { gameNames } from "../util/consts";
 
 export default function UpdateProfile() {
   const [rankings, setRankings] = useState<
     { gameKey: string; eloRating: number; division: string }[]
   >([]);
+  const [matchHistory, setMatchHistory] = useState<MatchRecord[]>([]);
   const { user } = useLoginContext();
   const timeSince = useTimeSince();
   const [showPass, setShowPass] = useState(false);
@@ -21,6 +25,12 @@ export default function UpdateProfile() {
         setRankings(data as { gameKey: string; eloRating: number; division: string }[]),
       )
       .catch(() => {});
+  }, [user.username]);
+
+  useEffect(() => {
+    void getFriendMatchHistory(user.username).then((history) => {
+      setMatchHistory(history);
+    });
   }, [user.username]);
 
   return (
@@ -44,6 +54,7 @@ export default function UpdateProfile() {
             </li>
           ))}
         </ul>
+        <FriendMatchHistory matches={matchHistory} currentUsername={user.username} />
       </div>
       <hr />
       <div className="spacedSection">
@@ -57,7 +68,7 @@ export default function UpdateProfile() {
           <button
             className="secondary narrow"
             onClick={(e) => {
-              e.preventDefault(); // Don't submit form
+              e.preventDefault();
               setDisplay(user.display);
             }}
           >
@@ -79,7 +90,7 @@ export default function UpdateProfile() {
           <button
             className="secondary narrow"
             onClick={(e) => {
-              e.preventDefault(); // Don't submit form
+              e.preventDefault();
               setPassword("");
               setConfirm("");
             }}
@@ -90,7 +101,7 @@ export default function UpdateProfile() {
             className="secondary narrow"
             aria-label="Toggle show password"
             onClick={(e) => {
-              e.preventDefault(); // Don't submit form
+              e.preventDefault();
               setShowPass((v) => !v);
             }}
           >
