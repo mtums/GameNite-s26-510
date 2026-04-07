@@ -231,10 +231,8 @@ export default function useRankedGameEnd({
           if (distance < bestDistance) {
             bestDistance = distance;
             bestIndex = i;
-          }
-
-          //account for tie
-          if (distance === bestDistance) {
+          } else if (distance === bestDistance) {
+            //account for tie
             bestIndex = -2; //Value for tie
           }
         }
