@@ -5,7 +5,7 @@ import FriendRankedStats from "../../src/components/FriendRankedStats";
 describe("FriendRankedStats", () => {
   it("renders all stat labels", () => {
     render(<FriendRankedStats stats={{ elo: 1200, tier: "gold", wins: 10, losses: 5 }} />);
-    expect(screen.getByText("Elo Rating")).not.toBeNull();
+    expect(screen.getByText("Highest Elo Rating")).not.toBeNull();
     expect(screen.getByText("Tier")).not.toBeNull();
     expect(screen.getByText("Wins")).not.toBeNull();
     expect(screen.getByText("Losses")).not.toBeNull();
