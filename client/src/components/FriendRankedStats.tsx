@@ -25,7 +25,7 @@ export default function FriendRankedStats({ stats }: FriendRankedStatsProps) {
       <div className="friendStatsGrid">
         <div className="statCard">
           <span className="statValue">{stats.elo}</span>
-          <span className="statLabel">Elo Rating</span>
+          <span className="statLabel">Highest Elo Rating</span>
         </div>
         <div className="statCard">
           <span className={`statValue tierLabel tierLabel--${stats.tier}`}>
