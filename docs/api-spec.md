@@ -5,7 +5,8 @@
 This document defines the REST API endpoints for GameNite's competitive mode
 features, covering ranked matchmaking, league progression, Elo-based rating
 updates, and the friends system.  
-All endpoints are prefixed with `/api/ranking`. Requests and responses use `application/json`.  
+All endpoints are prefixed with `/api/ranking`. Requests and responses use
+`application/json`.  
 Authentication is handled via the existing GameNite auth mechanism.
 
 User stories referenced: **US1** (Ranked Mode), **US2** (Connect 4 / Games),
@@ -347,6 +348,7 @@ If the player has no ranking yet, one is created automatically.
 Returns all pending private challenges for the user.
 
 These are matches where:
+
 - status is `waiting`
 - challengedUsername matches the user
 
@@ -387,6 +389,7 @@ _Relates to US1: 1.2, 1.3, 1.6, 1.7, 1.9, 1.13, 1.16_
 #### `GET /api/ranking/player/:username`
 
 Returns all rankings for the player across all games.
+
 - One entry per game
 - Returns empty array if no ranked history
 
@@ -417,7 +420,6 @@ Returns all rankings for the player across all games.
 **Errors:**
 
 - `404` User not found
-
 
 ---
 
@@ -564,7 +566,6 @@ Returns all divisions for a game in the active season.
 
 - `400` Invalid game key
 
-
 ---
 
 #### `GET /api/ranking/leagues/:gameKey/:division`
@@ -623,6 +624,7 @@ Returns the accepted friends list for the given user.
 ```
 
 **Errors:**
+
 - `404` User not found
 
 ---
@@ -652,6 +654,7 @@ status, and when the request was created.
 ```
 
 **Errors:**
+
 - `404` User not found
 
 ---
@@ -661,6 +664,7 @@ status, and when the request was created.
 Sends a friend request from the authenticated user to another user.
 
 Behavior:
+
 - The target user must exist
 - A user cannot send a friend request to themselves
 - Duplicate pending requests are not allowed
@@ -689,9 +693,11 @@ Behavior:
 ```
 
 **Errors:**
+
 - `400` Poorly-formed request
 - `403` Invalid credentials
-- `409` User not found, cannot friend yourself, duplicate pending request, or already friends
+- `409` User not found, cannot friend yourself, duplicate pending request, or
+  already friends
 
 ---
 
@@ -700,6 +706,7 @@ Behavior:
 Accepts or declines an incoming friend request.
 
 Behavior:
+
 - The authenticated user must be the addressee of the request
 - The request must still be pending
 - `accept: true` marks it as accepted
@@ -728,7 +735,9 @@ Behavior:
 ```
 
 **Errors:**
-- `400` Poorly-formed request, request not found, not authorized to respond, or request already handled
+
+- `400` Poorly-formed request, request not found, not authorized to respond,
+  or request already handled
 - `403` Invalid credentials
 
 ---
@@ -738,8 +747,10 @@ Behavior:
 Removes an accepted friendship with the given user.
 
 Behavior:
+
 - The authenticated user must already be friends with `:username`
-- The backend removes the friendship by changing the stored relationship status
+- The backend removes the friendship by changing the stored relationship
+  status
 
 **Request Body:**
 
@@ -762,6 +773,7 @@ Behavior:
 ```
 
 **Errors:**
+
 - `400` Poorly-formed request, user not found, or friendship not found
 - `403` Invalid credentials
 
@@ -776,8 +788,8 @@ implementation.
 
 For Player A vs Player B:
 
-- `RA` = Player A's current Elo rating  
-- `RB` = Player B's current Elo rating  
+- `RA` = Player A's current Elo rating
+- `RB` = Player B's current Elo rating
 
 Expected probability that Player A wins:
 
@@ -794,8 +806,8 @@ At a 1000 Elo difference, the higher-rated player has ~91% chance to win.
 
 After the match:
 
-- `SA` = actual score for A (win = 1, loss = 0)  
-- `SB` = actual score for B (win = 1, loss = 0)  
+- `SA` = actual score for A (win = 1, loss = 0)
+- `SB` = actual score for B (win = 1, loss = 0)
 - `K` = 32 (fixed constant in backend)
 
 New ratings:
