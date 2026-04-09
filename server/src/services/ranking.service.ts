@@ -546,9 +546,10 @@ export async function joinRankedMatch(
   if (match.status !== "waiting") throw new Error(`Match ${matchId} is not open to join`);
   if (match.players.includes(userId)) throw new Error(`Player already in match ${matchId}`);
 
-  // Friend challenges, only invited players can join private games
-  if (match.challengedUsername) {
-    const challengedUser = await getUserByUsername(match.challengedUsername);
+  // Friend challenges: only invited players can join private games
+  const challengedUsername: string | undefined = match.challengedUsername;
+  if (challengedUsername) {
+    const challengedUser = await getUserByUsername(challengedUsername);
     if (!challengedUser || challengedUser.userId !== userId) {
       throw new Error(
         "This match is a private challenge and can only be joined by the invited player",
