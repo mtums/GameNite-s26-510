@@ -1,5 +1,4 @@
 import { withAuth } from "@gamenite/shared";
-import { type RestAPI } from "../types.ts";
 import { checkAuth, getUserByUsername } from "../services/auth.service.ts";
 import {
   sendFriendRequest,
@@ -9,7 +8,7 @@ import {
   removeFriend,
 } from "../services/friend.service.ts";
 import { z } from "zod";
-import type { GameServer } from "../types.ts";
+import type { RestAPI, GameServer } from "../types.ts";
 
 // zod validators
 const zSendRequestPayload = z.object({ toUsername: z.string() });
