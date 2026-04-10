@@ -20,16 +20,17 @@ export default function RankedMatchPage() {
   }
 
   const auth = useAuth();
+  const { username } = auth;
   const [challenges, setChallenges] = useState<ChallengeMatch[]>([]);
 
   useEffect(() => {
-    fetch(`/api/ranking/match/challenges/${auth.username}`, {
+    fetch(`/api/ranking/match/challenges/${username}`, {
       credentials: "include",
     })
       .then((r) => r.json())
       .then((data) => setChallenges(data as ChallengeMatch[]))
       .catch(() => {});
-  }, [auth.username]);
+  }, [username]);
 
   const [gameMode, setGameMode] = useState("");
   const timeSince = useTimeSince();
