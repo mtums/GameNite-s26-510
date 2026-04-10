@@ -10,6 +10,12 @@ skeleton for the app and then additional features will be proposed and
 implemented by you! All implementation will take place in the TypeScript
 programming language, using React for the user interface.
 
+## API Documentation located at:
+`client/docs/api-spec.md`
+
+## Info on how new games were implemented:
+`client/docs/codebase-research.md`
+
 ## Getting Started
 
 Run `npm install` in the root directory to install all dependencies for the
