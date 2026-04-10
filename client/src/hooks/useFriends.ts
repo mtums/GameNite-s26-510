@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import useAuth from "./useAuth.ts";
+import useLoginContext from "./useLoginContext.ts";
 
 export interface FriendInfo {
   username: string;
@@ -27,6 +28,7 @@ export default function useFriends() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState("");
   const [challengeCount, setChallengeCount] = useState(0);
+  const { socket } = useLoginContext();
 
   const fetchChallenges = useCallback(async () => {
     try {
@@ -148,20 +150,18 @@ export default function useFriends() {
   // Poll every 5 seconds so new requests and accepted friendships
   // appear without requiring the user to navigate away and back
   useEffect(() => {
-    const poll = () => {
-      if (document.visibilityState === "visible") {
-        void fetchFriends();
-        void fetchIncoming();
-        void fetchChallenges();
-      }
+    socket.emit("friendsSubscribe", { auth: { username, password }, payload: username });
+
+    const handleFriendsUpdated = () => {
+      void fetchFriends();
+      void fetchIncoming();
+      void fetchChallenges();
     };
-    const interval = setInterval(poll, 30000);
-    document.addEventListener("visibilitychange", poll);
+    socket.on("friendsUpdated", handleFriendsUpdated);
     return () => {
-      clearInterval(interval);
-      document.removeEventListener("visibilitychange", poll);
+      socket.off("friendsUpdated", handleFriendsUpdated);
     };
-  }, [fetchFriends, fetchIncoming, fetchChallenges]);
+  }, [socket, username, password, fetchFriends, fetchIncoming, fetchChallenges]);
 
   return {
     friends,

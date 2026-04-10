@@ -73,14 +73,13 @@ app.use(
       "/friends",
       express
         .Router()
-        // Static paths before :username wildcard to avoid shadowing
-        .post("/request", friend.postSendRequest)
-        .post("/request/:requestId/respond", friend.postRespondToRequest)
+        .post("/request", friend.postSendRequest(io))
+        .post("/request/:requestId/respond", friend.postRespondToRequest(io))
         // Per-user routes — incoming requests before friends list
         // so /friends/:username/requests/incoming is not shadowed by /friends/:username
         .get("/:username/requests/incoming", friend.getIncoming)
         .get("/:username", friend.getFriendsList)
-        .delete("/:username", friend.deleteFriend),
+        .delete("/:username", friend.deleteFriend(io)),
     ),
 );
 
@@ -100,6 +99,9 @@ io.on("connection", (socket) => {
   socket.on("gameMakeMove", game.socketMakeMove(socket, io));
   socket.on("gameStart", game.socketStart(socket, io));
   socket.on("gameWatch", game.socketWatch(socket, io));
+  socket.on("friendsSubscribe", ({ auth }) => {
+    void socket.join(`friends:${auth.username}`);
+  });
 
   socket.onAny((name, payload) => {
     const zPayload = z.object({ auth: z.object({ username: z.string() }), payload: z.any() });
