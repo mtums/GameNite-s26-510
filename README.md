@@ -11,9 +11,11 @@ implemented by you! All implementation will take place in the TypeScript
 programming language, using React for the user interface.
 
 ## API Documentation located at:
+
 `client/docs/api-spec.md`
 
 ## Info on how new games were implemented:
+
 `client/docs/codebase-research.md`
 
 ## Getting Started
