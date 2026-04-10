@@ -9,6 +9,7 @@ import {
   removeFriend,
 } from "../services/friend.service.ts";
 import { z } from "zod";
+import type { GameServer } from "../types.ts";
 
 // zod validators
 const zSendRequestPayload = z.object({ toUsername: z.string() });
@@ -44,69 +45,91 @@ export const getIncoming: RestAPI<object, { username: string }> = async (req, re
  * POST /api/friends/request
  * Sends a friend request from the authenticated user to another user.
  */
-export const postSendRequest: RestAPI = async (req, res) => {
-  const body = withAuth(zSendRequestPayload).safeParse(req.body);
-  if (!body.success) {
-    res.status(400).send({ error: "Poorly-formed request" });
-    return;
-  }
+export const postSendRequest =
+  (io: GameServer): RestAPI =>
+  async (req, res) => {
+    const body = withAuth(zSendRequestPayload).safeParse(req.body);
+    if (!body.success) {
+      res.status(400).send({ error: "Poorly-formed request" });
+      return;
+    }
 
-  const user = await checkAuth(body.data.auth);
-  if (!user) {
-    res.status(403).send({ error: "Invalid credentials" });
-    return;
-  }
+    const user = await checkAuth(body.data.auth);
+    if (!user) {
+      res.status(403).send({ error: "Invalid credentials" });
+      return;
+    }
 
-  try {
-    const result = await sendFriendRequest(user.userId, body.data.payload.toUsername);
-    res.status(201).send(result);
-  } catch (err) {
-    res.status(409).send({ error: (err as Error).message });
-  }
-};
+    try {
+      const result = await sendFriendRequest(user.userId, body.data.payload.toUsername);
+      // notify both sender and receiver
+      void io.to(`friends:${user.username}`).emit("friendsUpdated", { username: user.username });
+      const toUser = await getUserByUsername(body.data.payload.toUsername);
+      if (toUser) {
+        void io
+          .to(`friends:${toUser.username}`)
+          .emit("friendsUpdated", { username: toUser.username });
+      }
+      res.status(201).send(result);
+    } catch (err) {
+      res.status(409).send({ error: (err as Error).message });
+    }
+  };
 
 /**
  * POST /api/friends/request/:requestId/respond
  * Accepts or declines an incoming friend request.
  */
-export const postRespondToRequest: RestAPI<object, { requestId: string }> = async (req, res) => {
-  const body = withAuth(zRespondPayload).safeParse(req.body);
-  if (!body.success) {
-    res.status(400).send({ error: "Poorly-formed request" });
-    return;
-  }
+export const postRespondToRequest =
+  (io: GameServer): RestAPI<object, { requestId: string }> =>
+  async (req, res) => {
+    const body = withAuth(zRespondPayload).safeParse(req.body);
+    if (!body.success) {
+      res.status(400).send({ error: "Poorly-formed request" });
+      return;
+    }
 
-  const user = await checkAuth(body.data.auth);
-  if (!user) {
-    res.status(403).send({ error: "Invalid credentials" });
-    return;
-  }
+    const user = await checkAuth(body.data.auth);
+    if (!user) {
+      res.status(403).send({ error: "Invalid credentials" });
+      return;
+    }
 
-  try {
-    await respondToFriendRequest(req.params.requestId, user.userId, body.data.payload.accept);
-    res.send({ success: true });
-  } catch (err) {
-    res.status(400).send({ error: (err as Error).message });
-  }
-};
+    try {
+      await respondToFriendRequest(req.params.requestId, user.userId, body.data.payload.accept);
+      void io.to(`friends:${user.username}`).emit("friendsUpdated", { username: user.username });
+      res.send({ success: true });
+    } catch (err) {
+      res.status(400).send({ error: (err as Error).message });
+    }
+  };
 
-export const deleteFriend: RestAPI<object, { username: string }> = async (req, res) => {
-  const body = withAuth(z.object({})).safeParse(req.body);
-  if (!body.success) {
-    res.status(400).send({ error: "Poorly-formed request" });
-    return;
-  }
+export const deleteFriend =
+  (io: GameServer): RestAPI<object, { username: string }> =>
+  async (req, res) => {
+    const body = withAuth(z.object({})).safeParse(req.body);
+    if (!body.success) {
+      res.status(400).send({ error: "Poorly-formed request" });
+      return;
+    }
 
-  const user = await checkAuth(body.data.auth);
-  if (!user) {
-    res.status(403).send({ error: "Invalid credentials" });
-    return;
-  }
+    const user = await checkAuth(body.data.auth);
+    if (!user) {
+      res.status(403).send({ error: "Invalid credentials" });
+      return;
+    }
 
-  try {
-    await removeFriend(user.userId, req.params.username);
-    res.send({ message: "Friend removed successfully." });
-  } catch (err) {
-    res.status(400).send({ error: (err as Error).message });
-  }
-};
+    try {
+      await removeFriend(user.userId, req.params.username);
+      void io.to(`friends:${user.username}`).emit("friendsUpdated", { username: user.username });
+      const removedUser = await getUserByUsername(req.params.username);
+      if (removedUser) {
+        void io
+          .to(`friends:${removedUser.username}`)
+          .emit("friendsUpdated", { username: removedUser.username });
+      }
+      res.send({ message: "Friend removed successfully." });
+    } catch (err) {
+      res.status(400).send({ error: (err as Error).message });
+    }
+  };
