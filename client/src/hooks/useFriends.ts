@@ -21,6 +21,7 @@ export interface FriendRequest {
  */
 export default function useFriends() {
   const auth = useAuth();
+  const { username, password } = auth;
   const [friends, setFriends] = useState<FriendInfo[]>([]);
   const [incoming, setIncoming] = useState<FriendRequest[]>([]);
   const [loading, setLoading] = useState(false);
@@ -29,7 +30,7 @@ export default function useFriends() {
 
   const fetchChallenges = useCallback(async () => {
     try {
-      const res = await fetch(`/api/ranking/match/challenges/${auth.username}`, {
+      const res = await fetch(`/api/ranking/match/challenges/${username}`, {
         credentials: "include",
       });
       if (!res.ok) return;
@@ -38,13 +39,13 @@ export default function useFriends() {
     } catch {
       setChallengeCount(0);
     }
-  }, [auth.username]);
+  }, [username]);
 
   const fetchFriends = useCallback(async () => {
     setLoading(true);
     setErr("");
     try {
-      const res = await fetch(`/api/friends/${auth.username}`, {
+      const res = await fetch(`/api/friends/${username}`, {
         credentials: "include",
       });
       if (!res.ok) throw new Error("Failed to load friends");
@@ -55,11 +56,11 @@ export default function useFriends() {
     } finally {
       setLoading(false);
     }
-  }, [auth.username]);
+  }, [username]);
 
   const fetchIncoming = useCallback(async () => {
     try {
-      const res = await fetch(`/api/friends/${auth.username}/requests/incoming`, {
+      const res = await fetch(`/api/friends/${username}/requests/incoming`, {
         credentials: "include",
       });
       if (!res.ok) return;
@@ -68,7 +69,7 @@ export default function useFriends() {
     } catch {
       setIncoming([]);
     }
-  }, [auth.username]);
+  }, [username]);
 
   const sendFriendRequest = useCallback(
     async (toUsername: string): Promise<{ success: boolean; message: string }> => {
@@ -77,7 +78,7 @@ export default function useFriends() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ auth, payload: { toUsername } }),
+          body: JSON.stringify({ auth: { username, password }, payload: { toUsername } }),
         });
         if (!res.ok) {
           const body = (await res.json()) as { error: string };
@@ -91,7 +92,7 @@ export default function useFriends() {
         };
       }
     },
-    [auth],
+    [username, password],
   );
 
   const respondToRequest = useCallback(
@@ -101,7 +102,7 @@ export default function useFriends() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ auth, payload: { accept } }),
+          body: JSON.stringify({ auth: { username, password }, payload: { accept } }),
         });
         // Immediately refresh both lists after responding
         await fetchIncoming();
@@ -110,7 +111,7 @@ export default function useFriends() {
         setErr("Could not respond to request");
       }
     },
-    [auth, fetchFriends, fetchIncoming],
+    [username, password, fetchFriends, fetchIncoming],
   );
 
   const removeFriend = useCallback(
@@ -120,14 +121,14 @@ export default function useFriends() {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ auth, payload: {} }),
+          body: JSON.stringify({ auth: { username, password }, payload: {} }),
         });
         setFriends((prev) => prev.filter((f) => f.username !== friendUsername));
       } catch {
         setErr("Could not remove friend");
       }
     },
-    [auth],
+    [username, password],
   );
 
   // Initial fetch
@@ -137,15 +138,29 @@ export default function useFriends() {
     void fetchChallenges();
   }, [fetchFriends, fetchIncoming, fetchChallenges]);
 
+  // dont do a push/pull - use websocket architecture where we do 1 min, not 5 seconds to avoid
+  // 502 errors and from overflowing the server with friend requests.
+
+  //keep api the same, just add the push/pull architecture on the backend.
+  // The client will still poll every 5 seconds,
+  // but the server will only respond with new data if there have been changes to the friends list or incoming requests. This way we can keep the UI responsive without overwhelming the server with requests.
+
   // Poll every 5 seconds so new requests and accepted friendships
   // appear without requiring the user to navigate away and back
   useEffect(() => {
-    const interval = setInterval(() => {
-      void fetchFriends();
-      void fetchIncoming();
-      void fetchChallenges();
-    }, 5000);
-    return () => clearInterval(interval);
+    const poll = () => {
+      if (document.visibilityState === "visible") {
+        void fetchFriends();
+        void fetchIncoming();
+        void fetchChallenges();
+      }
+    };
+    const interval = setInterval(poll, 30000);
+    document.addEventListener("visibilitychange", poll);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", poll);
+    };
   }, [fetchFriends, fetchIncoming, fetchChallenges]);
 
   return {
